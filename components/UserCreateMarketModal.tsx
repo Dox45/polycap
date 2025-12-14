@@ -1,0 +1,572 @@
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { Plus, X, AlertCircle, Check, Loader } from 'lucide-react'
+import MarketPaymentModal from './MarketPaymentModal'
+import DepositModal from './DepositModal'
+
+interface UserCreateMarketModalProps {
+  userBalance: number
+  userId: string
+}
+
+const MARKET_CREATION_FEE = 1 // $50 fee to create a market
+
+export default function UserCreateMarketModal({
+  userBalance,
+  userId,
+}: UserCreateMarketModalProps) {
+  const [isOpen, setIsOpen] = useState(false)
+  const [step, setStep] = useState<'info' | 'payment' | 'review'>('info')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [showPaymentModal, setShowPaymentModal] = useState(false)
+  const [paymentCompleted, setPaymentCompleted] = useState(false)
+  const router = useRouter()
+
+  const [formData, setFormData] = useState({
+    title: '',
+    description: '',
+    category: 'School' as 'School' | 'Politics' | 'Business' | 'Entertainment' ,
+    end_date: '',
+    resolution_criteria: '',
+  })
+
+  const hasEnoughBalance = userBalance >= MARKET_CREATION_FEE
+
+  const handleNext = () => {
+    setError('')
+
+    if (!formData.title.trim()) {
+      setError('Market title is required')
+      return
+    }
+
+    if (formData.title.length < 10) {
+      setError('Market title must be at least 10 characters')
+      return
+    }
+
+    if (!formData.description.trim()) {
+      setError('Description is required')
+      return
+    }
+
+    if (formData.description.length < 20) {
+      setError('Description must be at least 20 characters')
+      return
+    }
+
+    if (!formData.end_date) {
+      setError('End date is required')
+      return
+    }
+
+    if (new Date(formData.end_date) <= new Date()) {
+      setError('End date must be in the future')
+      return
+    }
+
+    if (!formData.resolution_criteria.trim()) {
+      setError('Resolution criteria is required')
+      return
+    }
+
+    setStep('payment')
+  }
+
+  const handlePaymentSuccess = () => {
+    setPaymentCompleted(true)
+    setStep('review')
+  }
+
+  const handleCreateMarket = async () => {
+    setError('')
+
+    if (!paymentCompleted) {
+      setError('Payment must be completed first')
+      return
+    }
+
+    try {
+      setLoading(true)
+
+      const response = await fetch('/api/user/create-market', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(formData),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to create market')
+      }
+
+      // Reset and close
+      setFormData({
+        title: '',
+        description: '',
+        category: 'School',
+        end_date: '',
+        resolution_criteria: '',
+      })
+      setStep('info')
+      setPaymentCompleted(false)
+      setIsOpen(false)
+      router.refresh()
+      alert('Market created successfully!')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An error occurred')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const resetModal = () => {
+    setStep('info')
+    setPaymentCompleted(false)
+    setFormData({
+      title: '',
+      description: '',
+      category: 'School',
+      end_date: '',
+      resolution_criteria: '',
+    })
+    setError('')
+    setIsOpen(false)
+  }
+
+  return (
+    <>
+      <button
+        onClick={() => setIsOpen(true)}
+        className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-500 to-blue-500 hover:from-purple-600 hover:to-pink-600 text-white font-semibold px-6 py-3 rounded-xl transition shadow-lg shadow-purple-500/30"
+      >
+        <Plus className="w-5 h-5" />
+        Create Market
+      </button>
+
+      {isOpen && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-slate-900 rounded-2xl border border-slate-800 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            {/* Header */}
+            <div className="flex items-center justify-between p-6 border-b border-slate-800 sticky top-0 bg-slate-900">
+              <div>
+                <h2 className="text-2xl font-bold text-white">
+                  {step === 'info' && 'Create Prediction Market'}
+                  {step === 'payment' && 'Confirm Payment'}
+                  {step === 'review' && 'Review Market'}
+                </h2>
+                {step === 'payment' && (
+                  <p className="text-sm text-slate-400 mt-1">
+                    Fee: ${MARKET_CREATION_FEE.toFixed(2)}
+                  </p>
+                )}
+              </div>
+              <button
+                onClick={resetModal}
+                className="text-slate-400 hover:text-white transition"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Content */}
+            <div className="p-6">
+              {/* STEP 1: Market Info */}
+              {step === 'info' && (
+                <>
+                  <div className="space-y-4 mb-6">
+                    {/* Title */}
+                    <div>
+                      <label className="block text-sm font-medium text-slate-300 mb-2">
+                        Market Title <span className="text-red-400">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.title}
+                        onChange={(e) =>
+                          setFormData({ ...formData, title: e.target.value })
+                        }
+                        placeholder="e.g., Will Bitcoin reach $100k by end of 2025?"
+                        maxLength={100}
+                        className="w-full bg-slate-800 text-white px-4 py-3 rounded-xl border border-slate-700 focus:border-purple-500 focus:outline-none transition"
+                      />
+                      <p className="text-xs text-slate-500 mt-1">
+                        {formData.title.length}/100 characters
+                      </p>
+                    </div>
+
+                    {/* Category */}
+                    <div>
+                      <label className="block text-sm font-medium text-slate-300 mb-2">
+                        Category <span className="text-red-400">*</span>
+                      </label>
+                      <select
+                        value={formData.category}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            category: e.target.value as
+                              | 'School'
+                              | 'Politics'
+                              | 'Business',
+                              
+                          })
+                        }
+                        className="w-full bg-slate-800 text-white px-4 py-3 rounded-xl border border-slate-700 focus:border-purple-500 focus:outline-none transition"
+                      >
+                        <option value="School">School</option>
+                        <option value="Politics">Politics</option>
+                        <option value="Business">Business</option>
+                        <option value="Entertainment">Entertainment</option>
+                      </select>
+                    </div>
+
+                    {/* Description */}
+                    <div>
+                      <label className="block text-sm font-medium text-slate-300 mb-2">
+                        Description <span className="text-red-400">*</span>
+                      </label>
+                      <textarea
+                        value={formData.description}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            description: e.target.value,
+                          })
+                        }
+                        placeholder="Provide context about this prediction market. What does YES and NO mean?"
+                        rows={4}
+                        maxLength={500}
+                        className="w-full bg-slate-800 text-white px-4 py-3 rounded-xl border border-slate-700 focus:border-purple-500 focus:outline-none transition resize-none"
+                      />
+                      <p className="text-xs text-slate-500 mt-1">
+                        {formData.description.length}/500 characters
+                      </p>
+                    </div>
+
+                    {/* Resolution Criteria */}
+                    <div>
+                      <label className="block text-sm font-medium text-slate-300 mb-2">
+                        Resolution Criteria
+                        <span className="text-red-400">*</span>
+                      </label>
+                      <textarea
+                        value={formData.resolution_criteria}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            resolution_criteria: e.target.value,
+                          })
+                        }
+                        placeholder="How will this market be resolved? What sources or criteria will be used to determine YES or NO?"
+                        rows={4}
+                        maxLength={500}
+                        className="w-full bg-slate-800 text-white px-4 py-3 rounded-xl border border-slate-700 focus:border-purple-500 focus:outline-none transition resize-none"
+                      />
+                      <p className="text-xs text-slate-500 mt-1">
+                        {formData.resolution_criteria.length}/500 characters
+                      </p>
+                    </div>
+
+                    {/* End Date */}
+                    <div>
+                      <label className="block text-sm font-medium text-slate-300 mb-2">
+                        Market Close Date
+                        <span className="text-red-400">*</span>
+                      </label>
+                      <input
+                        type="datetime-local"
+                        value={formData.end_date}
+                        onChange={(e) =>
+                          setFormData({ ...formData, end_date: e.target.value })
+                        }
+                        min={new Date().toISOString().slice(0, 16)}
+                        className="w-full bg-slate-800 text-white px-4 py-3 rounded-xl border border-slate-700 focus:border-purple-500 focus:outline-none transition"
+                      />
+                      <p className="text-xs text-slate-500 mt-1">
+                        When should this market stop accepting trades?
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Info Box */}
+                  <div className="bg-blue-500/10 border border-blue-500/30 rounded-xl p-4 mb-6">
+                    <div className="flex items-start gap-3">
+                      <AlertCircle className="w-5 h-5 text-blue-400 flex-shrink-0 mt-0.5" />
+                      <div className="text-sm text-slate-300">
+                        <div className="font-semibold text-blue-400 mb-2">
+                          Market Quality Standards
+                        </div>
+                        <ul className="space-y-1 text-xs">
+                          <li>• Be specific and unambiguous</li>
+                          <li>• Avoid markets that are too similar to existing ones</li>
+                          <li>• Include clear resolution criteria</li>
+                          <li>• Allow at least 7 days for trading</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Error */}
+                  {error && (
+                    <div className="mb-4 p-3 bg-red-500/10 border border-red-500/30 rounded-xl flex items-center gap-2 text-sm text-red-400">
+                      <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                      <span>{error}</span>
+                    </div>
+                  )}
+
+                  {/* Buttons */}
+                  <div className="flex gap-3">
+                    <button
+                      onClick={resetModal}
+                      className="flex-1 bg-slate-800 hover:bg-slate-700 text-white font-semibold py-3 rounded-xl transition"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={handleNext}
+                      className="flex-1 bg-gradient-to-r from-blue-500 to-blue-500 hover:from-purple-600 hover:to-pink-600 text-white font-semibold py-3 rounded-xl transition"
+                    >
+                      Continue to Payment
+                    </button>
+                  </div>
+                </>
+              )}
+
+              {/* STEP 2: Payment */}
+              {step === 'payment' && (
+                <>
+                  {/* Payment Summary */}
+                  <div className="bg-slate-800 rounded-xl p-6 mb-6">
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <span className="text-slate-400">Market Creation Fee</span>
+                        <span className="text-2xl font-bold text-white">
+                          ${MARKET_CREATION_FEE.toFixed(2)}
+                        </span>
+                      </div>
+
+                      <div className="border-t border-slate-700 pt-4">
+                        <div className="flex items-center justify-between">
+                          <span className="text-slate-400">Current Balance</span>
+                          <span
+                            className={`font-semibold ${
+                              hasEnoughBalance
+                                ? 'text-green-400'
+                                : 'text-red-400'
+                            }`}
+                          >
+                            ${userBalance.toFixed(2)}
+                          </span>
+                        </div>
+                      </div>
+
+                      {hasEnoughBalance ? (
+                        <div className="border-t border-slate-700 pt-4">
+                          <div className="flex items-center justify-between">
+                            <span className="text-slate-400">
+                              Balance After
+                            </span>
+                            <span className="text-white font-bold">
+                              ${(userBalance - MARKET_CREATION_FEE).toFixed(2)}
+                            </span>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-3">
+                          <p className="text-sm text-red-400">
+                            You need ${(MARKET_CREATION_FEE - userBalance).toFixed(2)} more
+                            to create a market
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Payment Options */}
+                  {hasEnoughBalance ? (
+                    <div className="space-y-4 mb-6">
+                      <button
+                        onClick={() => setShowPaymentModal(true)}
+                        className="w-full bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white font-semibold py-4 rounded-xl transition flex items-center justify-center gap-2"
+                      >
+                        <Check className="w-5 h-5" />
+                        Pay from Balance ({userBalance.toFixed(2)} available)
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="mb-6">
+                      <p className="text-sm text-slate-400 mb-3">
+                        You need to deposit funds to create a market. Choose a payment method:
+                      </p>
+                      {/*<button
+                        onClick={() => setShowPaymentModal(true)}
+                        className="w-full bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/30 text-purple-400 font-semibold py-3 rounded-xl transition flex items-center justify-center gap-2"
+                      >
+                        <Plus className="w-5 h-5" />
+                        Deposit Funds
+                      </button>*/}
+                      <DepositModal userId={userId} /> 
+                    </div>
+                  )}
+
+                  {/* Info */}
+                  <div className="bg-slate-800/50 rounded-xl p-4 mb-6">
+                    <div className="flex items-start gap-2 text-sm">
+                      <AlertCircle className="w-4 h-4 text-slate-400 flex-shrink-0 mt-0.5" />
+                      <p className="text-slate-400">
+                        Market creation fee helps maintain market quality and
+                        prevents spam. This fee goes to the platform.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Buttons */}
+                  <div className="flex gap-3">
+                    <button
+                      onClick={() => setStep('info')}
+                      className="flex-1 bg-slate-800 hover:bg-slate-700 text-white font-semibold py-3 rounded-xl transition"
+                    >
+                      Back
+                    </button>
+                    <button
+                      onClick={() => setStep('review')}
+                      disabled={!hasEnoughBalance}
+                      className="flex-1 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-semibold py-3 rounded-xl transition disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      Confirm Payment
+                    </button>
+                  </div>
+
+                  {/* Payment Modal */}
+                  {showPaymentModal && (
+                    <MarketPaymentModal
+                      amount={MARKET_CREATION_FEE}
+                      userId={userId}
+                      onClose={() => setShowPaymentModal(false)}
+                      onSuccess={handlePaymentSuccess}
+                    />
+                  )}
+                </>
+              )}
+
+              {/* STEP 3: Review */}
+              {step === 'review' && (
+                <>
+                  {/* Payment Confirmed */}
+                  <div className="bg-green-500/10 border border-green-500/30 rounded-xl p-4 mb-6">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center flex-shrink-0">
+                        <Check className="w-5 h-5 text-white" />
+                      </div>
+                      <div>
+                        <div className="font-semibold text-green-400">
+                          Payment Confirmed
+                        </div>
+                        <div className="text-sm text-slate-300">
+                          ${MARKET_CREATION_FEE.toFixed(2)} charged to your account
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Market Summary */}
+                  <div className="space-y-4 mb-6">
+                    <div className="bg-slate-800 rounded-xl p-4">
+                      <div className="text-xs text-slate-400 mb-1">Market Title</div>
+                      <div className="text-white font-semibold">
+                        {formData.title}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="bg-slate-800 rounded-xl p-4">
+                        <div className="text-xs text-slate-400 mb-1">Category</div>
+                        <div className="text-white font-semibold">
+                          {formData.category}
+                        </div>
+                      </div>
+                      <div className="bg-slate-800 rounded-xl p-4">
+                        <div className="text-xs text-slate-400 mb-1">Closes</div>
+                        <div className="text-white font-semibold">
+                          {new Date(formData.end_date).toLocaleDateString()}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="bg-slate-800 rounded-xl p-4">
+                      <div className="text-xs text-slate-400 mb-1">Description</div>
+                      <div className="text-white text-sm">
+                        {formData.description}
+                      </div>
+                    </div>
+
+                    <div className="bg-slate-800 rounded-xl p-4">
+                      <div className="text-xs text-slate-400 mb-1">
+                        Resolution Criteria
+                      </div>
+                      <div className="text-white text-sm">
+                        {formData.resolution_criteria}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Final Info */}
+                  <div className="bg-blue-500/10 border border-blue-500/30 rounded-xl p-4 mb-6">
+                    <div className="flex items-start gap-2 text-sm">
+                      <AlertCircle className="w-4 h-4 text-blue-400 flex-shrink-0 mt-0.5" />
+                      <div className="text-slate-300">
+                        <p className="mb-2">
+                          Your market will be live and available for traders in a
+                          few moments.
+                        </p>
+                        <p className="text-xs text-slate-400">
+                          You can manage and resolve this market from your admin
+                          panel.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Buttons */}
+                  <div className="flex gap-3">
+                    <button
+                      onClick={() => setStep('info')}
+                      className="flex-1 bg-slate-800 hover:bg-slate-700 text-white font-semibold py-3 rounded-xl transition disabled:opacity-50"
+                      disabled={loading}
+                    >
+                      Back
+                    </button>
+                    <button
+                      onClick={handleCreateMarket}
+                      disabled={loading}
+                      className="flex-1 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-semibold py-3 rounded-xl transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    >
+                      {loading ? (
+                        <>
+                          <Loader className="w-5 h-5 animate-spin" />
+                          Creating...
+                        </>
+                      ) : (
+                        <>
+                          <Check className="w-5 h-5" />
+                          Create Market Now
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}

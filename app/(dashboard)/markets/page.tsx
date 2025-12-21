@@ -41,7 +41,7 @@ export default async function MarketsPage({
   const { data: markets } = await query
 
   return (
-    <div className="min-h-screen bg-slate-950">
+    <div className="min-h-screen bg-black">
       <Navbar profile={profile} />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -79,8 +79,8 @@ export default async function MarketsPage({
 }
 
 function CategoryFilter({ currentCategory }: { currentCategory?: string }) {
-  const categories = ['All', 'School', 'Politics', 'Business']
-  const activeCategory = currentCategory || 'All'
+  const categories = ['All', 'School', 'Politics', 'Business', 'Entertainment']
+  const activeCategory = currentCategory
 
   return (
     <div className="flex gap-3 mb-8 overflow-x-auto pb-2">
@@ -88,11 +88,10 @@ function CategoryFilter({ currentCategory }: { currentCategory?: string }) {
         <a
           key={category}
           href={`/markets${category !== 'All' ? `?category=${category}` : ''}`}
-          className={`px-5 py-2.5 rounded-xl font-medium whitespace-nowrap transition-all ${
-            activeCategory === category
-              ? 'bg-gradient-to-r from-blue-500 to-blue-500 text-white shadow-lg shadow-purple-500/50'
-              : 'bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700'
-          }`}
+          className={`px-5 py-2.5 rounded-xl font-medium whitespace-nowrap transition-all ${activeCategory === category
+            ? 'bg-[rgba(20,23,25,0.4)] backdrop-blur-lg text-white shadow-lg shadow-purple-500/50'
+            : 'bg-[rgba(20,23,25,0.4)] backdrop-blur-lg text-slate-300 hover:bg-slate-700 border border-slate-700'
+            }`}
         >
           {category}
         </a>

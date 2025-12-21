@@ -1,69 +1,3 @@
-// 'use client'
-// import { useState } from 'react'
-
-// interface Props {
-//   balance: number
-//   onClose: () => void
-//   onWithdraw: (amount: number, wallet: string) => Promise<void>
-// }
-
-// export default function WithdrawModal({ balance, onClose, onWithdraw }: Props) {
-//   const [amount, setAmount] = useState<number>(0)
-//   const [wallet, setWallet] = useState<string>('')
-//   const [loading, setLoading] = useState(false)
-//   const [error, setError] = useState<string | null>(null)
-
-//   const handleSubmit = async () => {
-//     if (amount <= 0) return setError('Enter a valid amount')
-//     if (amount > balance) return setError('Insufficient balance')
-//     if (!wallet) return setError('Wallet address required')
-
-//     setLoading(true)
-//     setError(null)
-//     try {
-//       await onWithdraw(amount, wallet)
-//       onClose()
-//     } catch (err: any) {
-//       setError(err.message || 'Withdrawal failed')
-//     } finally {
-//       setLoading(false)
-//     }
-//   }
-
-//   return (
-//     <div className="fixed inset-0 bg-black/50 flex items-center justify-center">
-//       <div className="bg-slate-900 p-6 rounded-xl w-96">
-//         <h2 className="text-xl font-bold mb-4">Withdraw</h2>
-//         {error && <p className="text-red-500 mb-2">{error}</p>}
-//         <input
-//           type="number"
-//           placeholder="Amount"
-//           value={amount}
-//           onChange={e => setAmount(parseFloat(e.target.value))}
-//           className="w-full mb-2 p-2 rounded bg-slate-800 text-white"
-//         />
-//         <input
-//           type="text"
-//           placeholder="Wallet address"
-//           value={wallet}
-//           onChange={e => setWallet(e.target.value)}
-//           className="w-full mb-4 p-2 rounded bg-slate-800 text-white"
-//         />
-//         <div className="flex justify-end gap-2">
-//           <button onClick={onClose} className="px-4 py-2 rounded bg-gray-700">Cancel</button>
-//           <button
-//             onClick={handleSubmit}
-//             disabled={loading}
-//             className="px-4 py-2 rounded bg-purple-600 disabled:opacity-50"
-//           >
-//             {loading ? 'Processing...' : 'Withdraw'}
-//           </button>
-//         </div>
-//       </div>
-//     </div>
-//   )
-// }
-
 'use client'
 
 import { useState } from 'react'
@@ -143,7 +77,7 @@ export default function WithdrawModal({ balance, userId }: WithdrawModalProps) {
     <>
       <button
         onClick={() => setIsOpen(true)}
-        className="w-full bg-gradient-to-r from-blue-500 to-blue-500 hover:from-blue-600 hover:to-blue-600 text-white font-semibold py-3 rounded-xl transition flex items-center justify-center gap-2"
+        className="w-full bg-black hover:from-blue-600 hover:to-blue-600 text-white font-semibold py-3 rounded-xl transition flex items-center justify-center gap-2"
       >
         <Plus className="w-5 h-5" />
         Withdraw Funds
@@ -211,7 +145,7 @@ export default function WithdrawModal({ balance, userId }: WithdrawModalProps) {
                   <button
                     onClick={handleCreateWithdrawal}
                     disabled={loading}
-                    className="w-full bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-semibold py-4 rounded-xl transition disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full bg-black hover:from-purple-600 hover:to-pink-600 text-white font-semibold py-4 rounded-xl transition disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {loading ? (
                       <span className="flex items-center justify-center gap-2">

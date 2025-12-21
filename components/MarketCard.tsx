@@ -3,16 +3,13 @@
 import { Market } from '@/types'
 import Link from 'next/link'
 import { formatDistanceToNow } from 'date-fns'
-import { TrendingUp, Clock, DollarSign } from 'lucide-react'
+import { Clock, DollarSign } from 'lucide-react'
 
 interface MarketCardProps {
   market: Market
 }
 
 export default function MarketCard({ market }: MarketCardProps) {
-  const yesPercentage = Math.round(market.yes_price * 100)
-  const noPercentage = Math.round(market.no_price * 100)
-
   const getCategoryColor = (category: string) => {
     switch (category) {
       case 'School':
@@ -41,7 +38,7 @@ export default function MarketCard({ market }: MarketCardProps) {
 
   return (
     <Link href={`/market/${market.id}`}>
-      <div className="group bg-slate-900 rounded-2xl p-6 border border-slate-800 hover:border-purple-500/50 transition-all duration-300 cursor-pointer hover:shadow-xl hover:shadow-purple-500/10">
+      <div className="group relative bg-slate-900 rounded-2xl p-6 border border-slate-800 hover:border-purple-500/50 transition-all duration-300 cursor-pointer hover:shadow-xl hover:shadow-purple-500/10">
         {/* Header */}
         <div className="flex items-start justify-between mb-4">
           <span
@@ -73,47 +70,28 @@ export default function MarketCard({ market }: MarketCardProps) {
           </p>
         )}
 
-        {/* Volume */}
+        {/* Fixed Stake */}
         <div className="flex items-center gap-2 mb-4 pb-4 border-b border-slate-800">
           <DollarSign className="w-4 h-4 text-slate-500" />
-          <span className="text-xs text-slate-500">Volume</span>
+          <span className="text-xs text-slate-500">Stake per participant</span>
           <span className="text-sm font-semibold text-white ml-auto">
-            ${market.total_volume.toLocaleString()}
+            ${market.price.toFixed(2)}
           </span>
         </div>
 
-        {/* Price Display */}
+        {/* Participants */}
         <div className="grid grid-cols-2 gap-3">
-          {/* Yes */}
-          <div className="relative overflow-hidden bg-gradient-to-br from-purple-500/10 to-purple-600/5 border border-purple-500/30 rounded-xl p-4 hover:from-purple-500/20 hover:to-purple-600/10 transition-all">
-            <div className="relative z-10">
-              <div className="text-xs text-purple-300 mb-1 font-medium">
-                Yes
-              </div>
-              <div className="text-2xl font-bold text-white mb-1">
-                {yesPercentage}¢
-              </div>
-              <div className="flex items-center gap-1 text-xs text-purple-400">
-                <TrendingUp className="w-3 h-3" />
-                <span>{yesPercentage}%</span>
-              </div>
+          <div className="bg-purple-800/10 border border-purple-500/30 rounded-xl p-4">
+            <div className="text-xs text-purple-300 mb-1 font-medium">Min</div>
+            <div className="text-2xl font-bold text-white">
+              {market.min_participants || 0} Traders
             </div>
-            <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 to-transparent"></div>
           </div>
-
-          {/* No */}
-          <div className="relative overflow-hidden bg-gradient-to-br from-red-500/10 to-red-600/5 border border-red-500/30 rounded-xl p-4 hover:from-red-500/20 hover:to-red-600/10 transition-all">
-            <div className="relative z-10">
-              <div className="text-xs text-red-300 mb-1 font-medium">No</div>
-              <div className="text-2xl font-bold text-white mb-1">
-                {noPercentage}¢
-              </div>
-              <div className="flex items-center gap-1 text-xs text-red-400">
-                <TrendingUp className="w-3 h-3 rotate-180" />
-                <span>{noPercentage}%</span>
-              </div>
+          <div className="bg-red-800/10 border border-red-500/30 rounded-xl p-4">
+            <div className="text-xs text-red-300 mb-1 font-medium">Max</div>
+            <div className="text-2xl font-bold text-white">
+              {market.max_participants || 0} Traders
             </div>
-            <div className="absolute inset-0 bg-gradient-to-br from-red-500/5 to-transparent"></div>
           </div>
         </div>
 

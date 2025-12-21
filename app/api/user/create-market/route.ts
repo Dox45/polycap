@@ -1,7 +1,7 @@
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { NextRequest, NextResponse } from 'next/server'
 
-const MARKET_CREATION_FEE = 50 // $50
+const MARKET_CREATION_FEE = 1 // $50
 
 export async function POST(request: NextRequest) {
   try {
@@ -16,8 +16,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const { title, description, category, end_date, resolution_criteria } =
-      await request.json()
+    const {
+      title,
+      description,
+      category,
+      end_date,
+      resolution_criteria,
+      price,
+      minParticipants,
+      maxParticipants,
+      platformFee
+    } = await request.json()
 
     // Validate input
     if (!title || title.length < 10) {
@@ -51,6 +60,27 @@ export async function POST(request: NextRequest) {
     if (!resolution_criteria || resolution_criteria.length < 20) {
       return NextResponse.json(
         { error: 'Resolution criteria must be at least 20 characters' },
+        { status: 400 }
+      )
+    }
+
+    if (!price || price <= 0) {
+      return NextResponse.json(
+        { error: 'Stake amount must be greater than 0' },
+        { status: 400 }
+      )
+    }
+
+    if (!minParticipants || minParticipants < 1) {
+      return NextResponse.json(
+        { error: 'Minimum participants per side must be at least 1' },
+        { status: 400 }
+      )
+    }
+
+    if (maxParticipants && maxParticipants < minParticipants) {
+      return NextResponse.json(
+        { error: 'Maximum participants must be greater than or equal to minimum participants' },
         { status: 400 }
       )
     }
@@ -98,11 +128,11 @@ export async function POST(request: NextRequest) {
         category,
         end_date,
         created_by: user.id,
-        yes_price: 0.5,
-        no_price: 0.5,
-        total_volume: 0,
-        total_yes_staked: 0,
-        total_no_staked: 0,
+        price,
+        resolution: resolution_criteria,
+        min_participants: minParticipants,
+        max_participants: maxParticipants || null,
+        platform_fee: platformFee || 0,
         status: 'active',
       })
       .select()
@@ -133,12 +163,12 @@ export async function POST(request: NextRequest) {
       .eq('id', market.id)
 
     // Create initial price history entry
-    await supabase.from('price_history').insert({
-      market_id: market.id,
-      yes_price: 0.5,
-      no_price: 0.5,
-      volume: 0,
-    })
+    // await supabase.from('price_history').insert({
+    //   market_id: market.id,
+    //   yes_price: 0.5,
+    //   no_price: 0.5,
+    //   volume: 0,
+    // })
 
     // Create transaction record for the fee
     await supabase.from('transactions').insert({

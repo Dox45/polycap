@@ -14,9 +14,22 @@ interface NavbarProps {
 export default function Navbar({ profile: initialProfile }: NavbarProps) {
   const [profile, setProfile] = useState<Profile | null>(initialProfile)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
+
   const router = useRouter()
   const pathname = usePathname()
   const supabase = createClient()
+
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 20)
+    }
+
+    window.addEventListener('scroll', onScroll)
+    onScroll()
+
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -63,7 +76,16 @@ export default function Navbar({ profile: initialProfile }: NavbarProps) {
   const isActive = (path: string) => pathname === path
 
   return (
-    <nav className="bg-slate-900/95 backdrop-blur-lg border-b border-slate-800 sticky top-0 z-50">
+    // <nav className="bg-[rgba(20,23,25,0.4)] backdrop-blur-lg/95 border-b border-slate-800 sticky top-0 z-50">
+    <nav
+      className={`sticky top-0 z-50 transition-all duration-300
+    ${scrolled
+          ? 'bg-slate-900/70 backdrop-blur-md border-b border-slate-800'
+          : 'bg-transparent backdrop-blur-none border-b border-transparent'
+        }
+  `}
+    >
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
@@ -71,7 +93,7 @@ export default function Navbar({ profile: initialProfile }: NavbarProps) {
             <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-gray[300] rounded-xl flex items-center justify-center">
               <span className="text-xl font-bold text-white">P</span>
             </div>
-            <span className="text-xl font-bold bg-gradient-to-r from-blue-400 to-blue-400 bg-clip-text text-transparent">
+            <span className="text-xl font-bold bg-white bg-clip-text text-transparent">
               PolyCap
             </span>
           </Link>
@@ -112,7 +134,6 @@ export default function Navbar({ profile: initialProfile }: NavbarProps) {
                 : 'text-slate-300 hover:text-white'
                 }`}
             >
-              <Trophy className="w-4 h-4" />
               Leaderboard
             </Link>
             {profile?.is_admin && (
@@ -197,14 +218,14 @@ export default function Navbar({ profile: initialProfile }: NavbarProps) {
 
       {/* Mobile Menu */}
       {mobileMenuOpen && (
-        <div className="md:hidden bg-slate-800 border-t border-slate-700">
+        <div className="md:hidden bg-black border-t border-slate-700">
           <div className="px-4 py-4 space-y-3">
             <Link
               href="/markets"
               onClick={() => setMobileMenuOpen(false)}
               className={`block px-4 py-2 rounded-lg text-sm font-medium transition ${isActive('/markets')
-                ? 'bg-blue-500/20 text-blue-400'
-                : 'text-slate-300 hover:bg-slate-700'
+                ? 'text-blue-400'
+                : 'text-slate-300 hover:bg-slate-700 text-white'
                 }`}
             >
               Markets
@@ -213,7 +234,7 @@ export default function Navbar({ profile: initialProfile }: NavbarProps) {
               href="/p2p"
               className={`block px-4 py-2 rounded-lg text-sm font-medium transition  ${isActive('/p2p')
                 ? 'text-blue-400'
-                : 'text-slate-300 hover:text-white'
+                : 'text-slate-300 hover:bg-slate-700 text-white'
                 }`}
             >
               P2P
@@ -221,9 +242,9 @@ export default function Navbar({ profile: initialProfile }: NavbarProps) {
             <Link
               href="/create-market"
               onClick={() => setMobileMenuOpen(false)}
-              className={`block px-4 py-2 rounded-lg text-sm font-medium transition ${isActive('/markets')
-                ? 'bg-blue-500/20 text-blue-400'
-                : 'text-slate-300 hover:bg-slate-700'
+              className={`block px-4 py-2 rounded-lg text-sm font-medium transition ${isActive('/create-market')
+                ? 'text-blue-400'
+                : 'text-slate-300 hover:bg-slate-700 text-white'
                 }`}
             >
               Create Market
@@ -232,11 +253,10 @@ export default function Navbar({ profile: initialProfile }: NavbarProps) {
               href="/leaderboard"
               onClick={() => setMobileMenuOpen(false)}
               className={`block px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2 ${isActive('/leaderboard')
-                ? 'bg-blue-500/20 text-blue-400'
-                : 'text-slate-300 hover:bg-slate-700'
+                ? 'text-blue-400'
+                : 'text-slate-300 hover:bg-slate-700 text-white'
                 }`}
             >
-              <Trophy className="w-4 h-4" />
               Leaderboard
             </Link>
             {profile?.is_admin && (
@@ -244,8 +264,8 @@ export default function Navbar({ profile: initialProfile }: NavbarProps) {
                 href="/admin"
                 onClick={() => setMobileMenuOpen(false)}
                 className={`block px-4 py-2 rounded-lg text-sm font-medium transition ${isActive('/admin')
-                  ? 'bg-purple-500/20 text-blue-400'
-                  : 'text-slate-300 hover:bg-slate-700'
+                  ? 'text-blue-400'
+                  : 'text-slate-300 hover:bg-slate-700 text-white'
                   }`}
               >
                 Admin
@@ -254,11 +274,14 @@ export default function Navbar({ profile: initialProfile }: NavbarProps) {
             <Link
               href="/profile"
               onClick={() => setMobileMenuOpen(false)}
-              className="block px-4 py-2 rounded-lg text-sm font-medium transition text-slate-300 hover:bg-slate-700"
+              className={`block px-4 py-2 rounded-lg text-sm font-medium transition ${isActive('/profile')
+                ? 'text-blue-400'
+                : 'text-slate-300 hover:bg-slate-700 text-white'
+                }`}
             >
               Profile
             </Link>
-            <div className="px-4 py-2 bg-slate-900 rounded-lg">
+            <div className="px-4 py-2 bg-[rgba(20,23,25,0.4)] backdrop-blur-lg rounded-lg">
               <div className="text-xs text-slate-400 mb-1">Balance</div>
               <div className="text-lg font-semibold text-white">
                 ${profile?.balance?.toFixed(2) || '0.00'}

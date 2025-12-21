@@ -3,7 +3,7 @@ import { Profile } from '@/types'
 import Navbar from '@/components/Navbar'
 import UserCreateMarketModal from '@/components/UserCreateMarketModal'
 import { redirect } from 'next/navigation'
-import { Sparkles, TrendingUp, Users, Shield } from 'lucide-react'
+import { Signal, TrendingUp, Users, Shield } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,15 +25,15 @@ export default async function CreateMarketPage() {
     .single()
 
   return (
-    <div className="min-h-screen bg-slate-950">
+    <div className="min-h-screen bg-black">
       <Navbar profile={profile} />
 
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 relative isolate">
         {/* Header */}
         <div className="text-center mb-12">
           <div className="flex justify-center mb-4">
-            <div className="w-16 h-16 bg-gradient-to-br from-purple-500 to-pink-500 rounded-2xl flex items-center justify-center">
-              <Sparkles className="w-8 h-8 text-white" />
+            <div className="w-16 h-16 bg-black rounded-2xl flex items-center justify-center">
+              <Signal className="w-8 h-8 text-white" />
             </div>
           </div>
           <h1 className="text-4xl font-bold text-white mb-3">
@@ -47,8 +47,8 @@ export default async function CreateMarketPage() {
         </div>
 
         {/* Features */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
-          <div className="bg-slate-900 rounded-2xl p-6 border border-slate-800">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12 ">
+          <div className="bg-[rgba(20,23,25,0.4)] backdrop-blur-lg rounded-2xl p-6 border border-slate-800">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 bg-purple-500/20 rounded-xl flex items-center justify-center">
                 <TrendingUp className="w-5 h-5 text-purple-400" />
@@ -60,7 +60,7 @@ export default async function CreateMarketPage() {
             </p>
           </div>
 
-          <div className="bg-slate-900 rounded-2xl p-6 border border-slate-800">
+          <div className="bg-[rgba(20,23,25,0.4)] backdrop-blur-lg rounded-2xl p-6 border border-slate-800">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 bg-blue-500/20 rounded-xl flex items-center justify-center">
                 <Users className="w-5 h-5 text-blue-400" />
@@ -72,7 +72,7 @@ export default async function CreateMarketPage() {
             </p>
           </div>
 
-          <div className="bg-slate-900 rounded-2xl p-6 border border-slate-800">
+          <div className="bg-[rgba(20,23,25,0.4)] backdrop-blur-lg rounded-2xl p-6 border border-slate-800">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 bg-green-500/20 rounded-xl flex items-center justify-center">
                 <Shield className="w-5 h-5 text-green-400" />
@@ -86,7 +86,9 @@ export default async function CreateMarketPage() {
         </div>
 
         {/* Main CTA */}
-        <div className="bg-gradient-to-br from-purple-500/10 to-pink-500/10 border border-purple-500/30 rounded-2xl p-8 mb-12">
+        {/* <div className="bg-[rgba(20,23,25,0.4)] backdrop-blur-lg border border-black rounded-2xl p-8 mb-12"> */}
+        <div className="relative z-10 bg-[rgba(20,23,25,0.4)] backdrop-blur-lg border border-black rounded-2xl p-8 mb-12">
+
           <div className="text-center">
             <h2 className="text-2xl font-bold text-white mb-4">Ready to create?</h2>
             <p className="text-slate-400 mb-6 max-w-xl mx-auto">
@@ -97,9 +99,11 @@ export default async function CreateMarketPage() {
         </div>
 
         {/* Guidelines */}
-        <div className="bg-slate-900 rounded-2xl p-8 border border-slate-800">
+        <div className="bg-black rounded-2xl p-8 border border-slate-800">
+          {/* <div className="relative z-10 bg-black border border-black rounded-2xl p-8 mb-12"> */}
+
           <h2 className="text-2xl font-bold text-white mb-6">Market Guidelines</h2>
-          
+
           <div className="space-y-6">
             <div>
               <h3 className="font-semibold text-white mb-2">What makes a good market?</h3>
@@ -152,7 +156,7 @@ export default async function CreateMarketPage() {
             <div className="border-t border-slate-700 pt-6">
               <h3 className="font-semibold text-white mb-2">About the $1 fee</h3>
               <p className="text-slate-400 text-sm">
-                The market creation fee ensures quality submissions and maintains the integrity of our platform. 
+                The market creation fee ensures quality submissions and maintains the integrity of our platform.
                 It helps us moderate markets and prevent spam. If your market meets our guidelines, it will be live within a few minutes.
               </p>
             </div>

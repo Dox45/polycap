@@ -77,7 +77,7 @@ export default function DepositModal({ userId }: DepositModalProps) {
     <>
       <button
         onClick={() => setIsOpen(true)}
-        className="w-full bg-gradient-to-r from-blue-500 to-blue-500 hover:from-blue-600 hover:to-blue-600 text-white font-semibold py-3 rounded-xl transition flex items-center justify-center gap-2"
+        className="w-full bg-black hover:from-blue-600 hover:to-blue-600 text-white font-semibold py-3 rounded-xl transition flex items-center justify-center gap-2"
       >
         <Plus className="w-5 h-5" />
         Deposit Funds
@@ -156,7 +156,7 @@ export default function DepositModal({ userId }: DepositModalProps) {
                   <button
                     onClick={handleCreatePayment}
                     disabled={loading}
-                    className="w-full bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-semibold py-4 rounded-xl transition disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full bg-black hover:from-purple-600 hover:to-pink-600 text-white font-semibold py-4 rounded-xl transition disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {loading ? (
                       <span className="flex items-center justify-center gap-2">

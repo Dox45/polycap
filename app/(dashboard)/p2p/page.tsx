@@ -34,7 +34,7 @@ export default async function P2PPage() {
         .order('rating', { ascending: false })
 
     return (
-        <div className="min-h-screen bg-slate-950">
+        <div className="min-h-screen bg-black">
             <Navbar profile={profile} />
 
             <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -106,7 +106,7 @@ export default async function P2PPage() {
 
                 {/* Stats */}
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-                    <div className="bg-slate-900 rounded-xl p-4 border border-slate-800">
+                    <div className="bg-[rgba(20,23,25,0.4)] backdrop-blur-lg rounded-xl p-4 border border-slate-800">
                         <div className="flex items-center gap-2 mb-2">
                             <Users className="w-4 h-4 text-purple-400" />
                             <span className="text-xs text-slate-400">Active Agents</span>
@@ -116,7 +116,7 @@ export default async function P2PPage() {
                         </div>
                     </div>
 
-                    <div className="bg-slate-900 rounded-xl p-4 border border-slate-800">
+                    <div className="bg-[rgba(20,23,25,0.4)] backdrop-blur-lg rounded-xl p-4 border border-slate-800">
                         <div className="flex items-center gap-2 mb-2">
                             <Zap className="w-4 h-4 text-green-400" />
                             <span className="text-xs text-slate-400">Avg. Rate</span>
@@ -131,7 +131,7 @@ export default async function P2PPage() {
                         </div>
                     </div>
 
-                    <div className="bg-slate-900 rounded-xl p-4 border border-slate-800">
+                    <div className="bg-[rgba(20,23,25,0.4)] backdrop-blur-lg rounded-xl p-4 border border-slate-800">
                         <div className="flex items-center gap-2 mb-2">
                             <Shield className="w-4 h-4 text-blue-400" />
                             <span className="text-xs text-slate-400">Verified</span>
@@ -141,7 +141,7 @@ export default async function P2PPage() {
                         </div>
                     </div>
 
-                    <div className="bg-slate-900 rounded-xl p-4 border border-slate-800">
+                    <div className="bg-[rgba(20,23,25,0.4)] backdrop-blur-lg rounded-xl p-4 border border-slate-800">
                         <div className="flex items-center gap-2 mb-2">
                             <BadgeCheck className="w-4 h-4 text-yellow-400" />
                             <span className="text-xs text-slate-400">Success Rate</span>
@@ -175,7 +175,7 @@ export default async function P2PPage() {
                             ))}
                         </div>
                     ) : (
-                        <div className="bg-slate-900 rounded-2xl p-12 border border-slate-800 text-center">
+                        <div className="bg-[rgba(20,23,25,0.4)] backdrop-blur-lg rounded-2xl p-12 border border-slate-800 text-center">
                             <Users className="w-16 h-16 text-slate-600 mx-auto mb-4" />
                             <h3 className="text-xl font-semibold text-white mb-2">
                                 No Agents Available
@@ -188,7 +188,7 @@ export default async function P2PPage() {
                 </div>
 
                 {/* Safety Tips */}
-                <div className="mt-8 bg-slate-900 rounded-2xl p-6 border border-slate-800">
+                <div className="mt-8 bg-[rgba(20,23,25,0.4)] backdrop-blur-lg rounded-2xl p-6 border border-slate-800">
                     <h3 className="text-xl font-bold text-white mb-4">Safety Tips</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-slate-400">
                         <div className="flex items-start gap-2">

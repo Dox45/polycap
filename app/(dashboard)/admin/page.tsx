@@ -59,7 +59,7 @@ export default async function AdminPage() {
   )
 
   return (
-    <div className="min-h-screen bg-slate-950">
+    <div className="min-h-screen bg-black">
       <Navbar profile={profile} />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -73,7 +73,7 @@ export default async function AdminPage() {
 
         {/* Stats */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <div className="bg-gradient-to-br from-purple-500/10 to-purple-600/5 border border-purple-500/30 rounded-2xl p-6">
+          <div className="bg-black border border-purple-500/30 rounded-2xl p-6">
             <div className="flex items-center gap-3 mb-2">
               <div className="w-10 h-10 bg-purple-500/20 rounded-xl flex items-center justify-center">
                 <BarChart3 className="w-5 h-5 text-purple-400" />
@@ -90,7 +90,7 @@ export default async function AdminPage() {
             </div>
           </div>
 
-          <div className="bg-gradient-to-br from-blue-500/10 to-blue-600/5 border border-blue-500/30 rounded-2xl p-6">
+          <div className="bg-black border border-blue-500/30 rounded-2xl p-6">
             <div className="flex items-center gap-3 mb-2">
               <div className="w-10 h-10 bg-blue-500/20 rounded-xl flex items-center justify-center">
                 <Users className="w-5 h-5 text-blue-400" />
@@ -105,7 +105,7 @@ export default async function AdminPage() {
             <div className="text-xs text-slate-400 mt-1">Registered</div>
           </div>
 
-          <div className="bg-gradient-to-br from-green-500/10 to-green-600/5 border border-green-500/30 rounded-2xl p-6">
+          <div className="bg-black border border-green-500/30 rounded-2xl p-6">
             <div className="flex items-center gap-3 mb-2">
               <div className="w-10 h-10 bg-green-500/20 rounded-xl flex items-center justify-center">
                 <DollarSign className="w-5 h-5 text-green-400" />
@@ -120,7 +120,7 @@ export default async function AdminPage() {
             <div className="text-xs text-slate-400 mt-1">All time</div>
           </div>
 
-          <div className="bg-gradient-to-br from-orange-500/10 to-orange-600/5 border border-orange-500/30 rounded-2xl p-6">
+          <div className="bg-black border border-orange-500/30 rounded-2xl p-6">
             <div className="flex items-center gap-3 mb-2">
               <div className="w-10 h-10 bg-orange-500/20 rounded-xl flex items-center justify-center">
                 <TrendingUp className="w-5 h-5 text-orange-400" />
@@ -133,8 +133,8 @@ export default async function AdminPage() {
               $
               {totalMarkets && totalVolume
                 ? (totalVolume / totalMarkets).toLocaleString(undefined, {
-                    maximumFractionDigits: 0,
-                  })
+                  maximumFractionDigits: 0,
+                })
                 : 0}
             </div>
             <div className="text-xs text-slate-400 mt-1">Per market</div>

@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Plus, X, AlertCircle, Check, Loader } from 'lucide-react'
-import MarketPaymentModal from './MarketPaymentModal'
 import DepositModal from './DepositModal'
 
 interface UserCreateMarketModalProps {
@@ -11,7 +10,7 @@ interface UserCreateMarketModalProps {
   userId: string
 }
 
-const MARKET_CREATION_FEE = 1 // $50 fee to create a market
+const MARKET_CREATION_FEE = 1 // $1 fee to create a market
 
 export default function UserCreateMarketModal({
   userBalance,
@@ -21,16 +20,19 @@ export default function UserCreateMarketModal({
   const [step, setStep] = useState<'info' | 'payment' | 'review'>('info')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [showPaymentModal, setShowPaymentModal] = useState(false)
   const [paymentCompleted, setPaymentCompleted] = useState(false)
   const router = useRouter()
 
   const [formData, setFormData] = useState({
     title: '',
     description: '',
-    category: 'School' as 'School' | 'Politics' | 'Business' | 'Entertainment' ,
+    category: 'School' as 'School' | 'Politics' | 'Business' | 'Entertainment',
     end_date: '',
     resolution_criteria: '',
+    price: 10, // default stake amount
+    minParticipants: 2, // minimum participants per side
+    maxParticipants: 100, // optional cap per side
+    platformFee: 3, // percentage
   })
 
   const hasEnoughBalance = userBalance >= MARKET_CREATION_FEE
@@ -73,19 +75,30 @@ export default function UserCreateMarketModal({
       return
     }
 
-    setStep('payment')
-  }
+    if (!formData.price || formData.price <= 0) {
+      setError('Stake amount must be greater than 0')
+      return
+    }
 
-  const handlePaymentSuccess = () => {
-    setPaymentCompleted(true)
-    setStep('review')
+    if (!formData.minParticipants || formData.minParticipants < 1) {
+      setError('Minimum participants per side must be at least 1')
+      return
+    }
+
+    if (formData.maxParticipants && formData.maxParticipants < formData.minParticipants) {
+      setError('Maximum participants must be greater than or equal to minimum participants')
+      return
+    }
+
+    setStep('payment')
   }
 
   const handleCreateMarket = async () => {
     setError('')
 
+    // Ensure user confirmed payment
     if (!paymentCompleted) {
-      setError('Payment must be completed first')
+      setError('Please confirm payment first')
       return
     }
 
@@ -113,12 +126,16 @@ export default function UserCreateMarketModal({
         category: 'School',
         end_date: '',
         resolution_criteria: '',
+        price: 10,
+        minParticipants: 2,
+        maxParticipants: 100,
+        platformFee: 3,
       })
       setStep('info')
       setPaymentCompleted(false)
       setIsOpen(false)
       router.refresh()
-      alert('Market created successfully!')
+      alert('Market submitted successfully! Your market is pending admin approval.')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred')
     } finally {
@@ -135,6 +152,10 @@ export default function UserCreateMarketModal({
       category: 'School',
       end_date: '',
       resolution_criteria: '',
+      price: 10,
+      minParticipants: 2,
+      maxParticipants: 100,
+      platformFee: 3,
     })
     setError('')
     setIsOpen(false)
@@ -144,7 +165,7 @@ export default function UserCreateMarketModal({
     <>
       <button
         onClick={() => setIsOpen(true)}
-        className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-500 to-blue-500 hover:from-purple-600 hover:to-pink-600 text-white font-semibold px-6 py-3 rounded-xl transition shadow-lg shadow-purple-500/30"
+        className="inline-flex items-center gap-2 bg-black hover:from-purple-600 hover:to-pink-600 text-white font-semibold px-6 py-3 rounded-xl transition shadow-lg shadow-purple-500/30"
       >
         <Plus className="w-5 h-5" />
         Create Market
@@ -215,7 +236,7 @@ export default function UserCreateMarketModal({
                               | 'School'
                               | 'Politics'
                               | 'Business',
-                              
+
                           })
                         }
                         className="w-full bg-slate-800 text-white px-4 py-3 rounded-xl border border-slate-700 focus:border-purple-500 focus:outline-none transition"
@@ -293,6 +314,85 @@ export default function UserCreateMarketModal({
                         When should this market stop accepting trades?
                       </p>
                     </div>
+
+                    {/* Price / Stake */}
+                    <div>
+                      <label className="block text-sm font-medium text-slate-300 mb-2">
+                        Stake Amount (Price) <span className="text-red-400">*</span>
+                      </label>
+                      <input
+                        type="number"
+                        value={formData.price}
+                        min={0.1}
+                        onChange={(e) => setFormData({ ...formData, price: Number(e.target.value) })}
+                        className="w-full bg-slate-800 text-white px-4 py-3 rounded-xl border border-slate-700 focus:border-purple-500 focus:outline-none transition"
+                        required
+                      />
+                      <p className="text-xs text-slate-500 mt-1">
+                        All participants pay this fixed stake to enter
+                      </p>
+                    </div>
+
+                    {/* Minimum participants */}
+                    <div>
+                      <label className="block text-sm font-medium text-slate-300 mb-2">
+                        Minimum Participants per Side <span className="text-red-400">*</span>
+                      </label>
+                      <input
+                        type="number"
+                        value={formData.minParticipants}
+                        min={1}
+                        onChange={(e) =>
+                          setFormData({ ...formData, minParticipants: Number(e.target.value) })
+                        }
+                        className="w-full bg-slate-800 text-white px-4 py-3 rounded-xl border border-slate-700 focus:border-purple-500 focus:outline-none transition"
+                        required
+                      />
+                      <p className="text-xs text-slate-500 mt-1">
+                        Market will not resolve if this minimum is not met
+                      </p>
+                    </div>
+
+                    {/* Maximum participants (optional) */}
+                    <div>
+                      <label className="block text-sm font-medium text-slate-300 mb-2">
+                        Maximum Participants per Side (Optional)
+                      </label>
+                      <input
+                        type="number"
+                        value={formData.maxParticipants}
+                        min={formData.minParticipants}
+                        onChange={(e) =>
+                          setFormData({ ...formData, maxParticipants: Number(e.target.value) })
+                        }
+                        className="w-full bg-slate-800 text-white px-4 py-3 rounded-xl border border-slate-700 focus:border-purple-500 focus:outline-none transition"
+                      />
+                      <p className="text-xs text-slate-500 mt-1">
+                        Optional cap to prevent extremely thin markets
+                      </p>
+                    </div>
+
+                    {/* Platform fee */}
+                    <div>
+                      <label className="block text-sm font-medium text-slate-300 mb-2">
+                        Platform Fee (%) <span className="text-red-400">*</span>
+                      </label>
+                      <input
+                        type="number"
+                        value={formData.platformFee}
+                        min={0}
+                        max={10}
+                        onChange={(e) =>
+                          setFormData({ ...formData, platformFee: Number(e.target.value) })
+                        }
+                        className="w-full bg-slate-800 text-white px-4 py-3 rounded-xl border border-slate-700 focus:border-purple-500 focus:outline-none transition"
+                        required
+                      />
+                      <p className="text-xs text-slate-500 mt-1">
+                        Percentage cut taken by the platform from the total pool
+                      </p>
+                    </div>
+
                   </div>
 
                   {/* Info Box */}
@@ -356,11 +456,10 @@ export default function UserCreateMarketModal({
                         <div className="flex items-center justify-between">
                           <span className="text-slate-400">Current Balance</span>
                           <span
-                            className={`font-semibold ${
-                              hasEnoughBalance
-                                ? 'text-green-400'
-                                : 'text-red-400'
-                            }`}
+                            className={`font-semibold ${hasEnoughBalance
+                              ? 'text-green-400'
+                              : 'text-red-400'
+                              }`}
                           >
                             ${userBalance.toFixed(2)}
                           </span>
@@ -389,40 +488,13 @@ export default function UserCreateMarketModal({
                     </div>
                   </div>
 
-                  {/* Payment Options */}
-                  {hasEnoughBalance ? (
-                    <div className="space-y-4 mb-6">
-                      <button
-                        onClick={() => setShowPaymentModal(true)}
-                        className="w-full bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white font-semibold py-4 rounded-xl transition flex items-center justify-center gap-2"
-                      >
-                        <Check className="w-5 h-5" />
-                        Pay from Balance ({userBalance.toFixed(2)} available)
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="mb-6">
-                      <p className="text-sm text-slate-400 mb-3">
-                        You need to deposit funds to create a market. Choose a payment method:
-                      </p>
-                      {/*<button
-                        onClick={() => setShowPaymentModal(true)}
-                        className="w-full bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/30 text-purple-400 font-semibold py-3 rounded-xl transition flex items-center justify-center gap-2"
-                      >
-                        <Plus className="w-5 h-5" />
-                        Deposit Funds
-                      </button>*/}
-                      <DepositModal userId={userId} /> 
-                    </div>
-                  )}
-
                   {/* Info */}
                   <div className="bg-slate-800/50 rounded-xl p-4 mb-6">
                     <div className="flex items-start gap-2 text-sm">
                       <AlertCircle className="w-4 h-4 text-slate-400 flex-shrink-0 mt-0.5" />
                       <p className="text-slate-400">
                         Market creation fee helps maintain market quality and
-                        prevents spam. This fee goes to the platform.
+                        prevents spam. The fee will be deducted from your balance when you create the market.
                       </p>
                     </div>
                   </div>
@@ -436,23 +508,20 @@ export default function UserCreateMarketModal({
                       Back
                     </button>
                     <button
-                      onClick={() => setStep('review')}
+                      onClick={() => {
+                        // Just validate and mark as ready to proceed
+                        // Actual payment happens when market is created
+                        if (hasEnoughBalance) {
+                          setPaymentCompleted(true)
+                          setStep('review')
+                        }
+                      }}
                       disabled={!hasEnoughBalance}
                       className="flex-1 bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-semibold py-3 rounded-xl transition disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       Confirm Payment
                     </button>
                   </div>
-
-                  {/* Payment Modal */}
-                  {showPaymentModal && (
-                    <MarketPaymentModal
-                      amount={MARKET_CREATION_FEE}
-                      userId={userId}
-                      onClose={() => setShowPaymentModal(false)}
-                      onSuccess={handlePaymentSuccess}
-                    />
-                  )}
                 </>
               )}
 
@@ -527,8 +596,7 @@ export default function UserCreateMarketModal({
                           few moments.
                         </p>
                         <p className="text-xs text-slate-400">
-                          You can manage and resolve this market from your admin
-                          panel.
+                          Admin will manage and resolve this market for you
                         </p>
                       </div>
                     </div>
@@ -570,3 +638,4 @@ export default function UserCreateMarketModal({
     </>
   )
 }
+

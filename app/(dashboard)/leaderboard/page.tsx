@@ -32,11 +32,11 @@ export default async function LeaderboardPage() {
   const getRankIcon = (rank: number) => {
     switch (rank) {
       case 1:
-        return <Trophy className="w-6 h-6 text-yellow-400" />
+        return <Trophy className="w-6 h-6 text-white" />
       case 2:
-        return <Medal className="w-6 h-6 text-slate-300" />
+        return <Medal className="w-6 h-6 text-white" />
       case 3:
-        return <Award className="w-6 h-6 text-orange-400" />
+        return <Award className="w-6 h-6 text-white" />
       default:
         return null
     }
@@ -45,25 +45,25 @@ export default async function LeaderboardPage() {
   const getRankBadge = (rank: number) => {
     switch (rank) {
       case 1:
-        return 'bg-gradient-to-r from-yellow-500 to-orange-500 text-white'
+        return 'bg-black text-white'
       case 2:
-        return 'bg-gradient-to-r from-slate-400 to-slate-500 text-white'
+        return 'bg-black text-white'
       case 3:
-        return 'bg-gradient-to-r from-orange-500 to-red-500 text-white'
+        return 'bg-black text-white'
       default:
-        return 'bg-slate-800 text-slate-300'
+        return 'bg-black text-white'
     }
   }
 
   return (
-    <div className="min-h-screen bg-slate-950">
+    <div className="min-h-screen bg-black">
       <Navbar profile={profile} />
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="mb-8 text-center">
           <div className="flex justify-center mb-4">
-            <div className="w-16 h-16 bg-gradient-to-br from-yellow-500 to-orange-500 rounded-2xl flex items-center justify-center">
+            <div className="w-16 h-16 bg-black rounded-2xl flex items-center justify-center">
               <Trophy className="w-8 h-8 text-white" />
             </div>
           </div>
@@ -115,14 +115,14 @@ export default async function LeaderboardPage() {
                     className="w-24 h-24 rounded-full border-4 border-yellow-400 shadow-xl"
                   />
                 ) : (
-                  <div className="w-24 h-24 rounded-full border-4 border-yellow-400 bg-yellow-600 flex items-center justify-center text-2xl font-bold text-white shadow-xl">
+                  <div className="w-24 h-24 rounded-full border-4 border-yellow-400 bg-black flex items-center justify-center text-2xl font-bold text-white shadow-xl">
                     {leaderboard[0].email?.charAt(0).toUpperCase()}
                   </div>
                 )}
                 <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                  <Trophy className="w-8 h-8 text-yellow-400 drop-shadow-lg" />
+                  <Trophy className="w-8 h-8 text-white drop-shadow-lg" />
                 </div>
-                <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-yellow-400 text-slate-900 rounded-full w-10 h-10 flex items-center justify-center font-bold shadow-lg text-lg">
+                <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-black text-slate-900 rounded-full w-10 h-10 flex items-center justify-center font-bold shadow-lg text-lg">
                   1
                 </div>
               </div>
@@ -134,7 +134,7 @@ export default async function LeaderboardPage() {
                   ${leaderboard[0].total_winnings.toLocaleString()}
                 </div>
               </div>
-              <div className="bg-gradient-to-b from-yellow-500/20 to-yellow-600/10 border-t-4 border-yellow-400 rounded-t-2xl h-32 w-full mt-4"></div>
+              <div className="bg-black rounded-t-2xl h-32 w-full mt-4"></div>
             </div>
 
             {/* 3rd Place */}
@@ -147,11 +147,11 @@ export default async function LeaderboardPage() {
                     className="w-18 h-18 rounded-full border-4 border-orange-400 shadow-lg"
                   />
                 ) : (
-                  <div className="w-18 h-18 rounded-full border-4 border-orange-400 bg-orange-600 flex items-center justify-center text-xl font-bold text-white shadow-lg">
+                  <div className="w-18 h-18 rounded-full border-4 border-orange-400 bg-black flex items-center justify-center text-xl font-bold text-white shadow-lg">
                     {leaderboard[2].email?.charAt(0).toUpperCase()}
                   </div>
                 )}
-                <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-orange-400 text-white rounded-full w-8 h-8 flex items-center justify-center font-bold shadow-lg">
+                <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-black text-white rounded-full w-8 h-8 flex items-center justify-center font-bold shadow-lg">
                   3
                 </div>
               </div>
@@ -169,7 +169,7 @@ export default async function LeaderboardPage() {
         )}
 
         {/* Full Leaderboard */}
-        <div className="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden">
+        <div className="bg-[rgba(20,23,25,0.4)] backdrop-blur-lg rounded-2xl border border-slate-800 overflow-hidden">
           <div className="p-6 border-b border-slate-800">
             <h2 className="text-xl font-bold text-white">All Traders</h2>
           </div>
@@ -179,9 +179,8 @@ export default async function LeaderboardPage() {
               leaderboard.map((entry) => (
                 <div
                   key={entry.id}
-                  className={`p-4 hover:bg-slate-800/50 transition ${
-                    entry.id === user.id ? 'bg-purple-500/10' : ''
-                  }`}
+                  className={`p-4 hover:bg-slate-800/50 transition ${entry.id === user.id ? 'bg-black' : ''
+                    }`}
                 >
                   <div className="flex items-center gap-4">
                     {/* Rank */}
@@ -202,7 +201,7 @@ export default async function LeaderboardPage() {
                           className="w-12 h-12 rounded-full"
                         />
                       ) : (
-                        <div className="w-12 h-12 rounded-full bg-purple-600 flex items-center justify-center text-white font-bold">
+                        <div className="w-12 h-12 rounded-full bg-black flex items-center justify-center text-white font-bold">
                           {entry.email?.charAt(0).toUpperCase()}
                         </div>
                       )}

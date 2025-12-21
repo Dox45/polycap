@@ -71,7 +71,7 @@ export default async function ProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950">
+    <div className="min-h-screen bg-black">
       <Navbar profile={profile} />
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -85,13 +85,13 @@ export default async function ProfilePage() {
           {/* Profile Info */}
           <div className="lg:col-span-1 space-y-6">
             {/* User Card */}
-            <div className="bg-slate-900 rounded-2xl p-6 border border-slate-800">
+            <div className="bg-[rgba(20,23,25,0.4)] backdrop-blur-lg rounded-2xl p-6 border border-slate-800">
               <div className="flex flex-col items-center text-center">
                 {profile?.avatar_url ? (
                   <img
                     src={profile.avatar_url}
                     alt={profile.full_name || 'User'}
-                    className="w-24 h-24 rounded-full mb-4 border-4 border-purple-500"
+                    className="w-24 h-24 rounded-full mb-4"
                   />
                 ) : (
                   <div className="w-24 h-24 rounded-full bg-gradient-to-br from-blue-500 to-blue-500 flex items-center justify-center text-3xl font-bold text-white mb-4">
@@ -136,7 +136,7 @@ export default async function ProfilePage() {
             </div>
 
             {/* Balance Card */}
-            <div className="bg-gradient-to-br from-blue-500/20 to-blue-500/10 border border-purple-500/30 rounded-2xl p-6">
+            <div className="bg-[rgba(20,23,25,0.4)] backdrop-blur-lg border border-purple-500/30 rounded-2xl p-6">
               <div className="flex items-center gap-3 mb-4">
                 <div className="w-12 h-12 bg-blue-500/20 rounded-xl flex items-center justify-center">
                   <Wallet className="w-6 h-6 text-blue-400" />
@@ -149,8 +149,8 @@ export default async function ProfilePage() {
                 </div>
               </div>
               <div className="flex flex-col gap-4 mt-4">
-              <DepositModal userId={user.id} /> 
-              <WithdrawModal userId={user.id} balance={profile?.balance || 0} />
+                <DepositModal userId={user.id} />
+                <WithdrawModal userId={user.id} balance={profile?.balance || 0} />
               </div>
             </div>
           </div>
@@ -159,7 +159,7 @@ export default async function ProfilePage() {
           <div className="lg:col-span-2 space-y-6">
             {/* Pending Deposits */}
             {deposits && deposits.some((d) => d.payment_status !== 'finished') && (
-              <div className="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden">
+              <div className="bg-[rgba(20,23,25,0.4)] backdrop-blur-lg rounded-2xl border border-slate-800 overflow-hidden">
                 <div className="p-6 border-b border-slate-800">
                   <h3 className="text-lg font-bold text-white">Pending Deposits</h3>
                 </div>
@@ -192,7 +192,7 @@ export default async function ProfilePage() {
             )}
 
             {/* Transaction History */}
-            <div className="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden">
+            <div className="bg-[rgba(20,23,25,0.4)] backdrop-blur-lg rounded-2xl border border-slate-800 overflow-hidden">
               <div className="p-6 border-b border-slate-800">
                 <div className="flex items-center gap-3">
                   <History className="w-5 h-5 text-purple-400" />
@@ -238,13 +238,12 @@ export default async function ProfilePage() {
                             ${tx.amount.toFixed(2)}
                           </div>
                           <div
-                            className={`text-xs ${
-                              tx.status === 'completed'
-                                ? 'text-green-400'
-                                : tx.status === 'pending'
+                            className={`text-xs ${tx.status === 'completed'
+                              ? 'text-green-400'
+                              : tx.status === 'pending'
                                 ? 'text-orange-400'
                                 : 'text-red-400'
-                            }`}
+                              }`}
                           >
                             {tx.status}
                           </div>

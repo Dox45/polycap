@@ -15,12 +15,8 @@ export type Market = {
   id: string
   title: string
   description: string | null
-  category: 'School' | 'Politics' | 'Business'
-  yes_price: number
-  no_price: number
-  total_volume: number
-  total_yes_staked: number
-  total_no_staked: number
+  category: 'School' | 'Politics' | 'Business' | 'Entertainment'
+  price: number                 // fixed stake per participant
   status: 'active' | 'closed' | 'resolved'
   resolution: 'yes' | 'no' | 'invalid' | null
   end_date: string
@@ -28,7 +24,11 @@ export type Market = {
   created_by: string | null
   created_at: string
   updated_at: string
+  platform_fee?: number         // optional: % fee for platform revenue
+  max_participants?: number | null
+  min_participants?: number | null
 }
+
 
 export type Position = {
   id: string
@@ -36,8 +36,6 @@ export type Position = {
   market_id: string
   outcome: 'yes' | 'no'
   amount: number
-  shares: number
-  avg_price: number
   is_active: boolean
   payout: number
   created_at: string
@@ -59,11 +57,12 @@ export type Transaction = {
 export type PriceHistory = {
   id: string
   market_id: string
-  yes_price: number
-  no_price: number
-  volume: number
-  timestamp: string
+  total_yes: number        // total staked on YES at this timestamp
+  total_no: number         // total staked on NO at this timestamp
+  total_volume: number     // total staked across YES and NO
+  timestamp: string        // ISO string timestamp
 }
+
 
 export type Deposit = {
   id: string

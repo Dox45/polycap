@@ -174,7 +174,7 @@ export async function POST(request: NextRequest) {
     await supabase.from('transactions').insert({
       user_id: user.id,
       market_id: market.id,
-      type: 'stake',
+      type: 'market_creation_fee',
       amount: MARKET_CREATION_FEE,
       status: 'completed',
     })

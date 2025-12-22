@@ -192,7 +192,7 @@ export default async function ProfilePage() {
             )}
 
             {/* Transaction History */}
-            <div className="bg-[rgba(20,23,25,0.4)] backdrop-blur-lg rounded-2xl border border-slate-800 overflow-hidden">
+            <div className="bg-black rounded-2xl border border-slate-800 overflow-hidden">
               <div className="p-6 border-b border-slate-800">
                 <div className="flex items-center gap-3">
                   <History className="w-5 h-5 text-purple-400" />

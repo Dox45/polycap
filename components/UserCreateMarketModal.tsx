@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, X, AlertCircle, Check, Loader } from 'lucide-react'
+import { Plus, X, AlertCircle, Check, Loader, Sparkles, Clock, ArrowRight } from 'lucide-react'
 import DepositModal from './DepositModal'
 
 interface UserCreateMarketModalProps {
@@ -20,8 +20,54 @@ export default function UserCreateMarketModal({
   const [step, setStep] = useState<'info' | 'payment' | 'review'>('info')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [showSuccess, setShowSuccess] = useState(false)
   const [paymentCompleted, setPaymentCompleted] = useState(false)
   const router = useRouter()
+
+  // Success Modal Component
+  const UserCreateMarketSuccessModal = ({ title, onClose }: { title: string; onClose: () => void }) => {
+    return (
+      <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-300">
+        <div className="bg-slate-900/90 border border-purple-500/30 rounded-3xl p-8 max-w-md w-full shadow-[0_0_50px_-12px_rgba(168,85,247,0.4)] animate-in zoom-in-95 duration-300">
+          <div className="flex flex-col items-center text-center">
+            <div className="relative mb-6">
+              <div className="absolute inset-0 bg-purple-500 blur-2xl opacity-20 rounded-full animate-pulse"></div>
+              <div className="relative bg-gradient-to-br from-purple-500/20 to-pink-500/20 p-4 rounded-2xl border border-purple-500/30">
+                <Sparkles className="w-12 h-12 text-purple-400" />
+              </div>
+            </div>
+
+            <h3 className="text-3xl font-bold text-white mb-2">Market Submitted!</h3>
+            <p className="text-slate-400 mb-6 px-4 text-sm">
+              Your market has been submitted successfully and is currently under review.
+            </p>
+
+            <div className="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-5 w-full mb-8 text-left relative overflow-hidden group">
+              <div className="absolute top-0 right-0 p-3">
+                <div className="flex items-center gap-1.5 px-2.5 py-1 bg-orange-500/10 border border-orange-500/30 rounded-full">
+                  <Clock className="w-3 h-3 text-orange-400" />
+                  <span className="text-[10px] font-bold text-orange-400 uppercase tracking-tighter">Pending Approval</span>
+                </div>
+              </div>
+
+              <div className="text-purple-400 text-xs font-bold uppercase tracking-widest mb-1.5">
+                {formData.category}
+              </div>
+              <h4 className="text-lg font-bold text-white mb-0 line-clamp-2 pr-24">{title}</h4>
+            </div>
+
+            <button
+              onClick={onClose}
+              className="w-full py-4 bg-white text-black hover:bg-slate-200 font-bold rounded-2xl transition-all transform hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2"
+            >
+              Got it
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   const [formData, setFormData] = useState({
     title: '',
@@ -119,23 +165,8 @@ export default function UserCreateMarketModal({
         throw new Error(data.error || 'Failed to create market')
       }
 
-      // Reset and close
-      setFormData({
-        title: '',
-        description: '',
-        category: 'School',
-        end_date: '',
-        resolution_criteria: '',
-        price: 10,
-        minParticipants: 2,
-        maxParticipants: 100,
-        platformFee: 3,
-      })
-      setStep('info')
-      setPaymentCompleted(false)
-      setIsOpen(false)
+      setShowSuccess(true)
       router.refresh()
-      alert('Market submitted successfully! Your market is pending admin approval.')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred')
     } finally {
@@ -634,6 +665,16 @@ export default function UserCreateMarketModal({
             </div>
           </div>
         </div>
+      )}
+
+      {showSuccess && (
+        <UserCreateMarketSuccessModal
+          title={formData.title}
+          onClose={() => {
+            setShowSuccess(false)
+            resetModal()
+          }}
+        />
       )}
     </>
   )

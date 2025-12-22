@@ -25,63 +25,149 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: 'Market already resolved' }, { status: 400 })
         }
 
-        // Fetch all active positions
-        const { data: positions } = await supabase
-            .from('positions')
+        // Fetch all successful stake transactions for this market
+        const { data: stakeTransactions } = await supabase
+            .from('transactions')
             .select('*')
             .eq('market_id', market_id)
-            .eq('is_active', true)
+            .eq('type', 'stake')
+            .eq('status', 'completed')
 
-        if (!positions || positions.length === 0) {
-            return NextResponse.json({ error: 'No active positions found' }, { status: 400 })
-        }
-
-        // Identify winners and losers
-        const winners = positions.filter((p) => p.outcome === resolution)
-        const losers = positions.filter((p) => p.outcome !== resolution)
-        const totalLosingAmount = losers.reduce((sum, p) => sum + p.amount, 0)
-        const totalShares = winners.length + 1 // +1 for admin/creator
-        const sharePerWinner = totalShares > 0 ? totalLosingAmount / totalShares : 0
-
-        // Payout winners
-        for (const winner of winners) {
-            const { data: profile } = await supabase
-                .from('profiles')
-                .select('balance')
-                .eq('id', winner.user_id)
-                .single()
-
-            const newBalance = (profile?.balance || 0) + winner.amount + sharePerWinner
-
+        if (!stakeTransactions || stakeTransactions.length === 0) {
+            // Even if no transactions, we should resolve the market if it's expired
             await supabase
-                .from('profiles')
-                .update({ balance: newBalance })
-                .eq('id', winner.user_id)
+                .from('markets')
+                .update({
+                    status: 'resolved',
+                    resolution,
+                    resolved_at: new Date().toISOString(),
+                })
+                .eq('id', market_id)
+
+            return NextResponse.json({ message: 'Market resolved (no participants)' })
         }
 
-        // Payout admin/creator
-        const adminId = market.created_by
-        if (adminId) {
-            const { data: profile } = await supabase
-                .from('profiles')
-                .select('balance')
-                .eq('id', adminId)
-                .single()
+        let totalLosingPool = 0
+        const winners: typeof stakeTransactions = []
+        const participants: typeof stakeTransactions = stakeTransactions
 
-            const newBalance = (profile?.balance || 0) + sharePerWinner
+        if (resolution === 'invalid') {
+            // Refund everyone
+            for (const participant of participants) {
+                const { data: profile } = await supabase
+                    .from('profiles')
+                    .select('balance')
+                    .eq('id', participant.user_id)
+                    .single()
 
-            await supabase
-                .from('profiles')
-                .update({ balance: newBalance })
-                .eq('id', adminId)
+                const refundAmount = participant.amount
+                await supabase.from('profiles').update({ balance: (profile?.balance || 0) + refundAmount }).eq('id', participant.user_id)
+
+                // Record refund
+                await supabase.from('transactions').insert({
+                    user_id: participant.user_id,
+                    market_id,
+                    type: 'refund',
+                    amount: refundAmount,
+                    outcome: participant.outcome,
+                    status: 'completed',
+                    created_at: new Date().toISOString(),
+                })
+            }
+        } else {
+            // Calculate winners and losers
+            participants.forEach(tx => {
+                if (tx.outcome === resolution) {
+                    winners.push(tx)
+                } else {
+                    totalLosingPool += tx.amount
+                }
+            })
+
+            // If there are winners
+            if (winners.length > 0) {
+                const totalShares = winners.length + (market.created_by ? 1 : 0)
+                const sharePerWinner = totalLosingPool / totalShares
+
+                // Payout winners
+                for (const winner of winners) {
+                    const { data: profile } = await supabase
+                        .from('profiles')
+                        .select('balance')
+                        .eq('id', winner.user_id)
+                        .single()
+
+                    const totalPayout = winner.amount + sharePerWinner
+                    await supabase.from('profiles').update({ balance: (profile?.balance || 0) + totalPayout }).eq('id', winner.user_id)
+
+                    // Record payout
+                    await supabase.from('transactions').insert({
+                        user_id: winner.user_id,
+                        market_id,
+                        type: 'payout',
+                        amount: totalPayout,
+                        outcome: winner.outcome,
+                        status: 'completed',
+                        created_at: new Date().toISOString(),
+                    })
+                }
+
+                // Payout creator
+                if (market.created_by) {
+                    const { data: creatorProfile } = await supabase
+                        .from('profiles')
+                        .select('balance')
+                        .eq('id', market.created_by)
+                        .single()
+
+                    await supabase.from('profiles').update({
+                        balance: (creatorProfile?.balance || 0) + sharePerWinner
+                    }).eq('id', market.created_by)
+
+                    // Record creator payout
+                    await supabase.from('transactions').insert({
+                        user_id: market.created_by,
+                        market_id,
+                        type: 'payout',
+                        amount: sharePerWinner,
+                        outcome: null,
+                        status: 'completed',
+                        created_at: new Date().toISOString(),
+                    })
+                }
+            } else {
+                // No winners, everyone loses or what? 
+                // In prediction markets if no one is right, often the house (creator) takes it all or it gets moved to next round.
+                // Let's give the whole pool to the creator if there are no winners.
+                if (market.created_by) {
+                    const { data: creatorProfile } = await supabase
+                        .from('profiles')
+                        .select('balance')
+                        .eq('id', market.created_by)
+                        .single()
+
+                    await supabase.from('profiles').update({
+                        balance: (creatorProfile?.balance || 0) + totalLosingPool
+                    }).eq('id', market.created_by)
+
+                    await supabase.from('transactions').insert({
+                        user_id: market.created_by,
+                        market_id,
+                        type: 'payout',
+                        amount: totalLosingPool,
+                        outcome: null,
+                        status: 'completed',
+                        created_at: new Date().toISOString(),
+                    })
+                }
+            }
         }
 
-        // Mark positions inactive
+        // Mark positions inactive (if we still use positions table for something)
         await supabase
             .from('positions')
             .update({ is_active: false })
             .eq('market_id', market_id)
-            .eq('is_active', true)
 
         // Update market status
         await supabase
@@ -95,8 +181,8 @@ export async function POST(req: NextRequest) {
 
         return NextResponse.json({
             message: 'Market resolved successfully',
-            winners: winners.map((w) => w.user_id),
-            total_payouts: totalLosingAmount,
+            winners_count: winners.length,
+            total_payouts: totalLosingPool,
         })
     } catch (err) {
         console.error(err)

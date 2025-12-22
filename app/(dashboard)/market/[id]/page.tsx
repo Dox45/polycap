@@ -39,13 +39,14 @@ export default async function MarketDetailPage({
 
   if (!market) redirect('/markets')
 
-  // Fetch price history
-  const { data: priceHistory } = await supabase
-    .from('price_history')
-    .select('*')
+  // Fetch all transactions for this market to build time series
+  const { data: transactions } = await supabase
+    .from('transactions')
+    .select('created_at, outcome')
     .eq('market_id', id)
-    .order('timestamp', { ascending: true })
-    .limit(100)
+    .eq('type', 'stake')
+    .eq('status', 'completed')
+    .order('created_at', { ascending: true })
 
   // Fetch user's positions
   const { data: userPositions } = await supabase
@@ -146,7 +147,7 @@ export default async function MarketDetailPage({
               )}
 
               {/* Stats */}
-              <div className="grid grid-cols-3 gap-4 mt-6">
+              <div className="grid grid-cols-2 gap-4 mt-6">
                 <div className="bg-slate-800/50 rounded-xl p-4">
                   <div className="flex items-center gap-2 text-slate-400 text-xs mb-1">
                     <Users className="w-4 h-4" />
@@ -180,9 +181,8 @@ export default async function MarketDetailPage({
                 Market Activity
               </h2>
               <MarketChart
-                priceHistory={(priceHistory as PriceHistory[]) || []}
-                totalYes={market.total_yes_staked}
-                totalNo={market.total_no_staked}
+                transactions={transactions || []}
+                marketCreatedAt={market.created_at}
               />
             </div>
 

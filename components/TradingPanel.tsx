@@ -95,9 +95,7 @@ export default function TradingPanel({ market, userBalance, userId }: TradingPan
           <div className="text-center">
             <div className="text-sm font-medium text-purple-400 mb-1">Yes</div>
             <div className="text-2xl font-bold text-white">${market.price.toFixed(2)}</div>
-            <div className="text-xs text-slate-400 mt-1">
-              Participants: {market.yes_participants || 0}
-            </div>
+
           </div>
         </button>
 
@@ -112,9 +110,7 @@ export default function TradingPanel({ market, userBalance, userId }: TradingPan
           <div className="text-center">
             <div className="text-sm font-medium text-red-400 mb-1">No</div>
             <div className="text-2xl font-bold text-white">${market.price.toFixed(2)}</div>
-            <div className="text-xs text-slate-400 mt-1">
-              Participants: {market.no_participants || 0}
-            </div>
+
           </div>
         </button>
       </div>
@@ -137,14 +133,14 @@ export default function TradingPanel({ market, userBalance, userId }: TradingPan
       <button
         onClick={handleTrade}
         disabled={loading || !canTrade}
-        className="w-full py-4 rounded-xl font-semibold bg-black text-white shadow-lg shadow-black/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+        className="w-full py-4 rounded-xl font-semibold bg-black border border-purple text-white shadow-lg shadow-black/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {loading ? 'Processing...' : `Buy ${selectedOutcome.toUpperCase()} for $${market.price.toFixed(2)}`}
       </button>
 
       {/* Info */}
       <div className="mt-4 p-3 bg-slate-800/30 rounded-xl text-xs text-slate-400">
-        Prices are fixed per participant. Each correct prediction pays $1.
+        Prices are fixed per participant. Each correct prediction get's a share of the loosing one.
       </div>
     </div>
   )

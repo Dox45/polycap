@@ -3,9 +3,15 @@
 import { Market } from '@/types'
 import { format } from 'date-fns'
 import Link from 'next/link'
-import { ExternalLink, DollarSign, CheckCircle, XCircle, AlertCircle } from 'lucide-react'
-import { useState } from 'react'
+import { ExternalLink, DollarSign, CheckCircle, XCircle, AlertCircle, Trophy, Users, TrendingUp } from 'lucide-react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+
+interface SuccessData {
+  resolution: string
+  winners_count: number
+  total_payouts: number
+}
 
 interface MarketsListProps {
   markets: Market[]
@@ -13,8 +19,59 @@ interface MarketsListProps {
 
 export default function MarketsList({ markets }: MarketsListProps) {
   const [resolving, setResolving] = useState<string | null>(null)
+  const [successData, setSuccessData] = useState<SuccessData | null>(null)
   const [error, setError] = useState('')
   const router = useRouter()
+
+  // Success Modal Component
+  const ResolutionSuccessModal = ({ data, onClose }: { data: SuccessData; onClose: () => void }) => {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-300">
+        <div className="bg-slate-900/90 border border-purple-500/30 rounded-3xl p-8 max-w-md w-full shadow-[0_0_50px_-12px_rgba(139,92,246,0.5)] animate-in zoom-in-95 duration-300">
+          <div className="flex flex-col items-center text-center">
+            <div className="relative mb-6">
+              <div className="absolute inset-0 bg-purple-500 blur-2xl opacity-20 rounded-full animate-pulse"></div>
+              <div className="relative bg-purple-500/20 p-4 rounded-2xl border border-purple-500/30">
+                <Trophy className="w-12 h-12 text-purple-400" />
+              </div>
+            </div>
+
+            <h3 className="text-3xl font-bold text-white mb-2">Market Resolved!</h3>
+            <p className="text-slate-400 mb-8">
+              Resolution: <span className="text-purple-400 font-bold uppercase tracking-wider">{data.resolution}</span>
+            </p>
+
+            <div className="grid grid-cols-2 gap-4 w-full mb-8">
+              <div className="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-4">
+                <div className="flex items-center gap-2 text-slate-400 text-xs mb-1 justify-center">
+                  <Users className="w-3 h-3" />
+                  <span>Winners</span>
+                </div>
+                <div className="text-2xl font-bold text-white">{data.winners_count}</div>
+              </div>
+
+              <div className="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-4">
+                <div className="flex items-center gap-2 text-slate-400 text-xs mb-1 justify-center">
+                  <TrendingUp className="w-3 h-3" />
+                  <span>Total Payout</span>
+                </div>
+                <div className="text-2xl font-bold text-green-400">
+                  ${data.total_payouts.toFixed(2)}
+                </div>
+              </div>
+            </div>
+
+            <button
+              onClick={onClose}
+              className="w-full py-4 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold rounded-2xl shadow-lg shadow-purple-500/20 transition-all transform hover:scale-[1.02] active:scale-[0.98]"
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -58,7 +115,11 @@ export default function MarketsList({ markets }: MarketsListProps) {
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || 'Failed to resolve market')
 
-      alert(`Market resolved successfully!\nResolution: ${resolution.toUpperCase()}\nWinners: ${data.winners}\nTotal Payouts: $${data.total_payouts.toFixed(2)}`)
+      setSuccessData({
+        resolution: resolution.toUpperCase(),
+        winners_count: data.winners_count,
+        total_payouts: data.total_payouts
+      })
       router.refresh()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred')
@@ -124,10 +185,6 @@ export default function MarketsList({ markets }: MarketsListProps) {
                       <DollarSign className="w-4 h-4" />
                       <span>Stake per participant: ${market.price.toFixed(2)}</span>
                     </div>
-                    <div className="flex items-center gap-2 text-slate-400">
-                      <span>Yes Participants: {market.yes_participants || 0}</span>
-                      <span>No Participants: {market.no_participants || 0}</span>
-                    </div>
                     <div className="text-slate-400">
                       {isExpired(market.end_date) ? 'Ended' : 'Ends'}: {format(new Date(market.end_date), 'MMM dd, yyyy')}
                     </div>
@@ -188,6 +245,13 @@ export default function MarketsList({ markets }: MarketsListProps) {
           ))
         )}
       </div>
+
+      {successData && (
+        <ResolutionSuccessModal
+          data={successData}
+          onClose={() => setSuccessData(null)}
+        />
+      )}
     </div>
   )
 }

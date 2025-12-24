@@ -32,13 +32,16 @@ export async function GET(request: NextRequest) {
     )
 
     const { error } = await supabase.auth.exchangeCodeForSession(code)
-    
+
     if (!error) {
+      const next = requestUrl.searchParams.get('next')
+      if (next) {
+        return NextResponse.redirect(`${origin}${next}`)
+      }
       return NextResponse.redirect(`${origin}/markets`)
     }
   }
 
   // Return error redirect
-  // return NextResponse.redirect(`${origin}/login?error=auth_failed`)
-  return ('oops')
+  return NextResponse.redirect(`${origin}/login?error=auth_failed`)
 }

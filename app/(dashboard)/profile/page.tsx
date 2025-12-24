@@ -118,12 +118,12 @@ export default async function ProfilePage() {
                     {profile?.total_trades || 0}
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-sm">
+                {/* <div className="flex items-center justify-between text-sm">
                   <span className="text-slate-400">Total Winnings</span>
                   <span className="text-green-400 font-semibold">
                     ${profile?.total_winnings?.toFixed(2) || '0.00'}
                   </span>
-                </div>
+                </div> */}
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-slate-400">Member Since</span>
                   <span className="text-white font-semibold">

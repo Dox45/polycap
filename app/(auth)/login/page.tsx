@@ -10,6 +10,7 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
   const [isSignUp, setIsSignUp] = useState(false)
+  const [isForgotPassword, setIsForgotPassword] = useState(false)
   const [email, setEmail] = useState('')
   const [fullName, setFullName] = useState('')
   const [password, setPassword] = useState('')
@@ -22,6 +23,24 @@ export default function LoginPage() {
       setLoading(true)
       setError(null)
       setSuccess(null)
+
+      if (isForgotPassword) {
+        if (!email) {
+          setError('Please enter your email address')
+          return
+        }
+
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}/auth/callback?next=/update-password`,
+        })
+
+        if (error) {
+          setError(error.message)
+        } else {
+          setSuccess('Check your email for the password reset link!')
+        }
+        return
+      }
 
       if (!email || !password) {
         setError('Please fill in all fields')
@@ -101,11 +120,19 @@ export default function LoginPage() {
 
   const toggleMode = () => {
     setIsSignUp(!isSignUp)
+    setIsForgotPassword(false)
     setError(null)
     setSuccess(null)
     setFullName('')
     setPassword('')
     setConfirmPassword('')
+  }
+
+  const toggleForgotPassword = () => {
+    setIsForgotPassword(!isForgotPassword)
+    setIsSignUp(false)
+    setError(null)
+    setSuccess(null)
   }
 
   return (
@@ -163,15 +190,27 @@ export default function LoginPage() {
                 onKeyPress={handleKeyPress}
               />
             )}
-            <InputField
-              id="password"
-              label="Password"
-              type="password"
-              placeholder="••••••••"
-              value={password}
-              onChange={setPassword}
-              onKeyPress={handleKeyPress}
-            />
+            {!isForgotPassword && (
+              <InputField
+                id="password"
+                label="Password"
+                type="password"
+                placeholder="••••••••"
+                value={password}
+                onChange={setPassword}
+                onKeyPress={handleKeyPress}
+              />
+            )}
+            {!isForgotPassword && !isSignUp && (
+              <div className="flex justify-end">
+                <button
+                  onClick={toggleForgotPassword}
+                  className="text-xs text-blue-300 hover:text-blue-400 transition"
+                >
+                  Forgot password?
+                </button>
+              </div>
+            )}
             {isSignUp && (
               <InputField
                 id="confirmPassword"
@@ -190,16 +229,24 @@ export default function LoginPage() {
             disabled={loading}
             className="w-full py-4 rounded-xl bg-black hover:to-blue-500 font-semibold shadow-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {loading ? 'Processing...' : isSignUp ? 'Create Account' : 'Sign In'}
+            {loading ? 'Processing...' : isForgotPassword ? 'Send Reset Link' : isSignUp ? 'Create Account' : 'Sign In'}
           </button>
 
-          <div className="text-center">
+          <div className="text-center space-y-2">
             <button
               onClick={toggleMode}
-              className="text-sm text-blue-300 hover:text-blue-400 transition"
+              className="text-sm text-blue-300 hover:text-blue-400 transition block w-full"
             >
               {isSignUp ? 'Already have an account? Sign in' : "Don't have an account? Sign up"}
             </button>
+            {isForgotPassword && (
+              <button
+                onClick={toggleForgotPassword}
+                className="text-sm text-blue-300 hover:text-blue-400 transition block w-full"
+              >
+                Back to Sign In
+              </button>
+            )}
           </div>
         </div>
 

@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { TrendingUp, Wallet, AlertCircle } from 'lucide-react'
+import { toast } from 'sonner'
 
 interface TradingPanelProps {
   market: Market
@@ -15,7 +16,6 @@ interface TradingPanelProps {
 export default function TradingPanel({ market, userBalance, userId }: TradingPanelProps) {
   const [selectedOutcome, setSelectedOutcome] = useState<'yes' | 'no'>('yes')
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
   const router = useRouter()
   const supabase = createClient()
 
@@ -24,15 +24,14 @@ export default function TradingPanel({ market, userBalance, userId }: TradingPan
   const canTrade = !isMarketExpired && !isMarketResolved && market.status === 'active'
 
   const handleTrade = async () => {
-    setError('')
 
     if (!canTrade) {
-      setError('Trading is currently unavailable for this market.')
+      toast.error('Trading is currently unavailable for this market.')
       return
     }
 
     if (market.price > userBalance) {
-      setError('Insufficient balance')
+      toast.error('Insufficient balance')
       return
     }
 
@@ -54,9 +53,10 @@ export default function TradingPanel({ market, userBalance, userId }: TradingPan
       if (!response.ok) throw new Error(data.error || 'Failed to place stake')
 
       router.refresh()
-      alert(`Stake placed successfully for ${selectedOutcome.toUpperCase()}!`)
+      toast.success(`Stake placed successfully for ${selectedOutcome.toUpperCase()}!`)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred')
+      const message = err instanceof Error ? err.message : 'An error occurred'
+      toast.error(message)
     } finally {
       setLoading(false)
     }
@@ -121,13 +121,6 @@ export default function TradingPanel({ market, userBalance, userId }: TradingPan
         Balance: ${userBalance.toFixed(2)}
       </div>
 
-      {/* Error Message */}
-      {error && (
-        <div className="mb-4 p-3 bg-red-500/10 border border-red-500/30 rounded-xl flex items-center gap-2 text-sm text-red-400">
-          <AlertCircle className="w-4 h-4" />
-          <span>{error}</span>
-        </div>
-      )}
 
       {/* Trade Button */}
       <button

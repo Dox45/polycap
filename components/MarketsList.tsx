@@ -7,6 +7,8 @@ import { ExternalLink, DollarSign, CheckCircle, XCircle, AlertCircle, Trophy, Us
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 
+const NGN_USD_RATE = 1500
+
 interface SuccessData {
   resolution: string
   winners_count: number
@@ -56,7 +58,10 @@ export default function MarketsList({ markets }: MarketsListProps) {
                   <span>Total Payout</span>
                 </div>
                 <div className="text-2xl font-bold text-green-400">
-                  ${data.total_payouts.toFixed(2)}
+                  ₦{data.total_payouts.toLocaleString()}
+                </div>
+                <div className="text-[10px] font-black text-blue-500/60 uppercase">
+                  ≈ ${(data.total_payouts / NGN_USD_RATE).toFixed(2)} USD
                 </div>
               </div>
             </div>
@@ -129,7 +134,7 @@ export default function MarketsList({ markets }: MarketsListProps) {
     }
   }
 
-  const isExpired = (endDate: string) => new Date(endDate) < new Date()
+  const isPostLock = (closeTime: string) => new Date(closeTime) < new Date()
 
   return (
     <div className="bg-[#0a0a0b]/40 backdrop-blur-xl rounded-[2.5rem] border border-white/5 overflow-hidden shadow-[0_0_50px_-12px_rgba(0,0,0,0.5)]">
@@ -179,9 +184,9 @@ export default function MarketsList({ markets }: MarketsListProps) {
                       </span>
                     )}
 
-                    {isExpired(market.end_date) && market.status === 'active' && (
+                    {isPostLock(market.close_time) && market.status === 'active' && (
                       <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest bg-orange-500/10 text-orange-400 border border-orange-500/30 animate-pulse">
-                        AWAITING RESOLUTION
+                        TERMINAL LOCK ACTIVE
                       </span>
                     )}
                   </div>
@@ -191,15 +196,15 @@ export default function MarketsList({ markets }: MarketsListProps) {
                   <div className="flex flex-wrap gap-4 text-[11px] font-bold uppercase tracking-wider">
                     <div className="flex items-center gap-2 text-slate-500">
                       <DollarSign className="w-3.5 h-3.5 text-purple-500/50" />
-                      <span>Stake: <span className="text-white font-mono">${market.price.toFixed(2)}</span></span>
+                      <span>Base/U: <span className="text-white font-mono">₦{market.base_unit.toLocaleString()}</span> <span className="text-blue-500/40 text-[9px]">(${(market.base_unit / NGN_USD_RATE).toFixed(2)})</span></span>
                     </div>
                     <div className="text-slate-500">
-                      {isExpired(market.end_date) ? 'Ended' : 'Ends'}: <span className="text-slate-300">{format(new Date(market.end_date), 'MMM dd, yyyy')}</span>
+                      Lock: <span className="text-slate-300">{format(new Date(market.close_time), 'MMM dd, HH:mm')}</span>
                     </div>
                   </div>
 
                   {/* Resolution Controls */}
-                  {market.status !== 'resolved' && (isExpired(market.end_date) || market.status === 'closed') && (
+                  {market.status !== 'resolved' && (isPostLock(market.close_time) || market.status === 'closed') && (
                     <div className="mt-5 p-4 rounded-2xl bg-black/40 border border-white/5">
                       <div className="text-[10px] font-black text-slate-500 mb-3 uppercase tracking-widest">Resolution Authority</div>
                       <div className="flex gap-2">

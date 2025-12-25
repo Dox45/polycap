@@ -1,7 +1,7 @@
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { NextRequest, NextResponse } from 'next/server'
 
-const MARKET_CREATION_FEE = 1 // $50
+const NGN_USD_RATE = 1500
 
 export async function POST(request: NextRequest) {
   try {
@@ -21,75 +21,62 @@ export async function POST(request: NextRequest) {
       description,
       school,
       category,
-      end_date,
       resolution_criteria,
-      price,
-      minParticipants,
-      maxParticipants,
-      platformFee
+      base_unit,
+      creator_stake,
+      min_pool,
+      open_time,
+      close_time,
+      resolution_time,
+      platformFee,
+      creator_side // New field: which side the creator stakes on
     } = await request.json()
 
     // Validate input
     if (!title || title.length < 10) {
-      return NextResponse.json(
-        { error: 'Title must be at least 10 characters' },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: 'Title must be at least 10 characters' }, { status: 400 })
     }
-
     if (!description || description.length < 20) {
-      return NextResponse.json(
-        { error: 'Description must be at least 20 characters' },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: 'Description must be at least 20 characters' }, { status: 400 })
     }
     if (!school || school.length > 10) {
-      return NextResponse.json(
-        { error: 'School must not be greater than 10 characters' },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: 'School ID exceeded maximum length' }, { status: 400 })
     }
-
     if (!['School', 'Politics', 'Business', 'Entertainment'].includes(category)) {
-      return NextResponse.json(
-        { error: 'Invalid category' },
-        { status: 400 }
-      )
+      return NextResponse.json({ error: 'Invalid category' }, { status: 400 })
+    }
+    if (!['yes', 'no'].includes(creator_side)) {
+      return NextResponse.json({ error: 'Creator must choose a side (yes/no)' }, { status: 400 })
     }
 
-    if (!end_date || new Date(end_date) <= new Date()) {
-      return NextResponse.json(
-        { error: 'End date must be in the future' },
-        { status: 400 }
-      )
+    // Time lock validations
+    const now = new Date()
+    const openDate = new Date(open_time)
+    const closeDate = new Date(close_time)
+    const resolutionDate = new Date(resolution_time)
+
+    if (openDate < now) {
+      return NextResponse.json({ error: 'Open time must be in the future' }, { status: 400 })
+    }
+    if (closeDate <= openDate) {
+      return NextResponse.json({ error: 'Close time must be after open time' }, { status: 400 })
+    }
+    if (resolutionDate <= closeDate) {
+      return NextResponse.json({ error: 'Resolution time must be after close time' }, { status: 400 })
     }
 
-    if (!resolution_criteria || resolution_criteria.length < 20) {
-      return NextResponse.json(
-        { error: 'Resolution criteria must be at least 20 characters' },
-        { status: 400 }
-      )
+    // Mechanism validations
+    if (base_unit < 100) {
+      return NextResponse.json({ error: 'Base unit must be at least ₦100' }, { status: 400 })
     }
-
-    if (!price || price <= 0) {
-      return NextResponse.json(
-        { error: 'Stake amount must be greater than 0' },
-        { status: 400 }
-      )
+    if (creator_stake < 2000) {
+      return NextResponse.json({ error: 'Minimum creator stake is ₦2,000' }, { status: 400 })
     }
-
-    if (!minParticipants || minParticipants < 1) {
-      return NextResponse.json(
-        { error: 'Minimum participants per side must be at least 1' },
-        { status: 400 }
-      )
+    if (creator_stake % base_unit !== 0) {
+      return NextResponse.json({ error: 'Stake must be a multiple of base unit' }, { status: 400 })
     }
-
-    if (maxParticipants && maxParticipants < minParticipants) {
-      return NextResponse.json(
-        { error: 'Maximum participants must be greater than or equal to minimum participants' },
-        { status: 400 }
-      )
+    if (min_pool < creator_stake) {
+      return NextResponse.json({ error: 'Minimum pool cannot be less than creator stake' }, { status: 400 })
     }
 
     // Get user profile
@@ -100,98 +87,95 @@ export async function POST(request: NextRequest) {
       .single()
 
     if (profileError || !profile) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 })
+      return NextResponse.json({ error: 'User profile not found' }, { status: 404 })
     }
 
-    // Check balance
-    if (profile.balance < MARKET_CREATION_FEE) {
+    const usdStake = creator_stake / NGN_USD_RATE
+
+    // Check balance (Balance is in USD)
+    if (profile.balance < usdStake) {
       return NextResponse.json(
-        { error: `Insufficient balance. Need $${MARKET_CREATION_FEE}` },
+        { error: `Insufficient balance. Need $${usdStake.toFixed(2)} USD (₦${creator_stake.toLocaleString()})` },
         { status: 400 }
       )
     }
 
-    // Charge the fee
+    // Use a transaction (simulated with standard Supabase calls since they don't have Rpc transactions for all)
+    // 1. Charge the fee + stake
     const { error: chargeError } = await supabase
       .from('profiles')
       .update({
-        balance: profile.balance - MARKET_CREATION_FEE,
+        balance: profile.balance - usdStake,
       })
       .eq('id', user.id)
 
     if (chargeError) {
-      return NextResponse.json(
-        { error: 'Failed to process fee' },
-        { status: 500 }
-      )
+      return NextResponse.json({ error: 'Failed to process funds' }, { status: 500 })
     }
 
-    // Create market
+    // 2. Create market
     const { data: market, error: marketError } = await supabase
       .from('markets')
       .insert({
         title,
-        description,
+        description: `${description}\n\nResolution Criteria: ${resolution_criteria}`,
         school,
         category,
-        end_date,
+        base_unit,
+        creator_stake,
+        min_pool,
+        open_time,
+        close_time,
+        resolution_time,
         created_by: user.id,
-        price,
-        resolution: resolution_criteria,
-        min_participants: minParticipants,
-        max_participants: maxParticipants || null,
-        platform_fee: platformFee || 0,
+        platform_fee: platformFee || 10, // Default 10%
         status: 'active',
+        yes_participants: creator_side === 'yes' ? 1 : 0,
+        no_participants: creator_side === 'no' ? 1 : 0,
+        total_yes_stake: creator_side === 'yes' ? creator_stake : 0,
+        total_no_stake: creator_side === 'no' ? creator_stake : 0,
       })
       .select()
       .single()
 
     if (marketError) {
-      // Refund the fee
-      await supabase
-        .from('profiles')
-        .update({
-          balance: profile.balance,
-        })
-        .eq('id', user.id)
-
-      console.error('Error creating market:', marketError)
-      return NextResponse.json(
-        { error: 'Failed to create market' },
-        { status: 500 }
-      )
+      // Refund the funds
+      await supabase.from('profiles').update({ balance: profile.balance }).eq('id', user.id)
+      return NextResponse.json({ error: `Failed to create market: ${marketError.message}` }, { status: 500 })
     }
 
-    // Add resolution criteria as market metadata
-    await supabase
-      .from('markets')
-      .update({
-        description: `${description}\n\nResolution Criteria: ${resolution_criteria}`,
-      })
-      .eq('id', market.id)
-
-    // Create initial price history entry
-    // await supabase.from('price_history').insert({
-    //   market_id: market.id,
-    //   yes_price: 0.5,
-    //   no_price: 0.5,
-    //   volume: 0,
-    // })
-
-    // Create transaction record for the fee
-    await supabase.from('transactions').insert({
+    // 3. Create initial position for creator
+    const { error: posError } = await supabase.from('positions').insert({
       user_id: user.id,
       market_id: market.id,
-      type: 'market_creation_fee',
-      amount: MARKET_CREATION_FEE,
-      status: 'completed',
+      outcome: creator_side,
+      stake_amount: creator_stake,
+      weight: creator_stake / base_unit,
+      is_active: true,
     })
+
+    if (posError) {
+      console.error('Creator position error:', posError)
+      // Note: In an ideal world we'd rollback market creation too, but it's secondary to the balance
+    }
+
+    // 4. Create transaction records (USD and NGN context)
+    await supabase.from('transactions').insert([
+      {
+        user_id: user.id,
+        market_id: market.id,
+        type: 'stake',
+        amount: usdStake, // Store the actual USD deducted
+        outcome: creator_side,
+        status: 'completed',
+        // metadata: { ngn_amount: creator_stake, rate: NGN_USD_RATE } // Optional: for future tax/audit
+      }
+    ])
 
     return NextResponse.json({
       success: true,
-      message: 'Market created successfully',
+      message: 'Protocol initialized and creator stake deposited',
       market,
-      fee_charged: MARKET_CREATION_FEE,
     })
   } catch (error) {
     console.error('Create market error:', error)

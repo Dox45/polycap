@@ -1,6 +1,8 @@
 import { createServerSupabaseClient } from '@/lib/supabase/server'
 import { NextRequest, NextResponse } from 'next/server'
 
+const NGN_USD_RATE = 1500
+
 export async function POST(request: NextRequest) {
   try {
     const supabase = await createServerSupabaseClient()
@@ -12,25 +14,15 @@ export async function POST(request: NextRequest) {
 
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-    const { market_id, outcome } = await request.json()
+    const { market_id, outcome, amount } = await request.json()
 
-    if (!market_id || !outcome)
+    if (!market_id || !outcome || !amount)
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
 
     if (outcome !== 'yes' && outcome !== 'no')
       return NextResponse.json({ error: 'Invalid outcome' }, { status: 400 })
 
-    // Fetch user profile
-    const { data: profile, error: profileError } = await supabase
-      .from('profiles')
-      .select('balance, total_trades')
-      .eq('id', user.id)
-      .single()
-
-    if (profileError || !profile)
-      return NextResponse.json({ error: 'User not found' }, { status: 404 })
-
-    // Fetch market
+    // Fetch market first to get constraints
     const { data: market, error: marketError } = await supabase
       .from('markets')
       .select('*')
@@ -40,55 +32,102 @@ export async function POST(request: NextRequest) {
     if (marketError || !market)
       return NextResponse.json({ error: 'Market not found' }, { status: 404 })
 
+    // 1. Time locks validation
     const now = new Date()
-    if (market.status !== 'active' || new Date(market.end_date) < now)
-      return NextResponse.json({ error: 'Market is not active or has ended' }, { status: 400 })
+    if (market.status !== 'active') {
+      return NextResponse.json({ error: 'Market is not active' }, { status: 400 })
+    }
+    if (new Date(market.open_time) > now) {
+      return NextResponse.json({ error: 'Market has not opened yet' }, { status: 400 })
+    }
+    if (new Date(market.close_time) < now) {
+      return NextResponse.json({ error: 'Market betting has closed' }, { status: 400 })
+    }
 
-    const stakeAmount = market.price
+    // 2. Base unit validation
+    if (amount % market.base_unit !== 0) {
+      return NextResponse.json({ error: `Amount must be a multiple of the base unit (₦${market.base_unit})` }, { status: 400 })
+    }
 
-    //check if user has staked before
-    const { data: existing } = await supabase
-      .from('transactions')
+    // 3. User & Position validation
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('balance, total_trades')
+      .eq('id', user.id)
+      .single()
+
+    if (profileError || !profile)
+      return NextResponse.json({ error: 'User profile not found' }, { status: 404 })
+
+    const usdAmount = amount / NGN_USD_RATE
+
+    if (profile.balance < usdAmount)
+      return NextResponse.json({ error: `Insufficient balance. Need $${usdAmount.toFixed(2)} USD` }, { status: 400 })
+
+    // Side immutability: check if user already has a position on the OPPOSITE side
+    const { data: oppositePosition } = await supabase
+      .from('positions')
       .select('id')
       .eq('user_id', user.id)
       .eq('market_id', market_id)
-      .eq('type', 'stake')
-      .eq('status', 'completed')
+      .neq('outcome', outcome)
       .maybeSingle()
 
-    if (existing) {
+    if (oppositePosition) {
+      return NextResponse.json({ error: 'Side immutability: You cannot change sides once staked' }, { status: 400 })
+    }
+
+    // 4. Max stake enforcement (≤ 30% of total potential pool or fixed logic)
+    // We fetch the current transactions for this market to get the total pool size
+    const { data: poolStats } = await supabase
+      .from('transactions')
+      .select('amount')
+      .eq('market_id', market_id)
+      .eq('type', 'stake')
+      .eq('status', 'completed')
+
+    const totalPool = (poolStats?.reduce((sum, tx) => sum + tx.amount, 0) || 0)
+    const maxStakePerUser = Math.max(market.base_unit * 10, totalPool * 0.3) // 30% or at least 10 units
+
+    // Fetch user current stake
+    const { data: currentPosition } = await supabase
+      .from('positions')
+      .select('stake_amount')
+      .eq('user_id', user.id)
+      .eq('market_id', market_id)
+      .maybeSingle()
+
+    const futureStake = (currentPosition?.stake_amount || 0) + amount
+    if (futureStake > maxStakePerUser && totalPool > market.base_unit * 20) {
       return NextResponse.json({
-        error: 'You have already participated in this market'
+        error: `Exceeds max stake (₦${maxStakePerUser.toLocaleString()}). Regulation cap is in effect.`
       }, { status: 400 })
     }
 
-
-    if (profile.balance < stakeAmount)
-      return NextResponse.json({ error: 'Insufficient balance' }, { status: 400 })
-
-    // Deduct user balance and increment total trades
+    // 5. Transactional updates
+    // Update balance
     const { error: balanceError } = await supabase
       .from('profiles')
       .update({
-        balance: profile.balance - stakeAmount,
+        balance: profile.balance - usdAmount,
         total_trades: (profile.total_trades || 0) + 1,
       })
       .eq('id', user.id)
 
     if (balanceError) return NextResponse.json({ error: 'Failed to update balance' }, { status: 500 })
 
-    // Insert position (prevent duplicate for same user/market/outcome)
+    // Upsert position
     const { error: positionError } = await supabase.from('positions').upsert(
       {
         user_id: user.id,
         market_id,
         outcome,
-        amount: stakeAmount,
+        stake_amount: futureStake,
+        weight: futureStake / market.base_unit,
         is_active: true,
-        created_at: new Date(),
         updated_at: new Date(),
       },
-      { onConflict: ['user_id', 'market_id', 'outcome'] }
+      { onConflict: 'user_id,market_id,outcome' }
     )
 
     if (positionError) {
@@ -97,33 +136,34 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Failed to record stake' }, { status: 500 })
     }
 
-    // Increment participants count
-    const { error: countError } = await supabase
-      .from('markets')
-      .update({
-        yes_participants: outcome === 'yes' ? (market.yes_participants || 0) + 1 : market.yes_participants,
-        no_participants: outcome === 'no' ? (market.no_participants || 0) + 1 : market.no_participants,
-      })
-      .eq('id', market_id)
-
-    if (countError) console.error('Failed to increment participant count:', countError)
-
-    // Create transaction record
+    // Record transaction (Store USD)
     await supabase.from('transactions').insert({
       user_id: user.id,
       market_id,
       type: 'stake',
-      amount: stakeAmount,
+      amount: usdAmount,
       outcome,
       status: 'completed',
-      created_at: new Date(),
     })
+
+    // 6. Update market pool stats and participant counts
+    const updateData: any = {
+      [outcome === 'yes' ? 'total_yes_stake' : 'total_no_stake']: (market[outcome === 'yes' ? 'total_yes_stake' : 'total_no_stake'] || 0) + amount
+    }
+
+    if (!currentPosition) {
+      updateData[outcome === 'yes' ? 'yes_participants' : 'no_participants'] = (market[outcome === 'yes' ? 'yes_participants' : 'no_participants'] || 0) + 1
+    }
+
+    await supabase
+      .from('markets')
+      .update(updateData)
+      .eq('id', market.id)
 
     return NextResponse.json({
       success: true,
-      message: 'Stake placed successfully',
-      amount: stakeAmount,
-      outcome,
+      message: `Stake of ₦${amount.toLocaleString()} ($${usdAmount.toFixed(2)}) confirmed.`,
+      new_total_stake: futureStake,
     })
   } catch (error) {
     console.error('Stake error:', error)

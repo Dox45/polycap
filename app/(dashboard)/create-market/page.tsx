@@ -95,7 +95,7 @@ export default async function CreateMarketPage() {
           <h2 className="text-3xl font-black text-white mb-4 uppercase tracking-tighter">Ready to Deploy?</h2>
           <div className="mb-8 font-mono text-sm text-slate-400 bg-[#111114] border border-white/5 rounded-2xl px-6 py-3 inline-flex items-center gap-3">
             <span className="text-blue-500 font-black tracking-widest uppercase text-[10px]">Protocol Fee:</span>
-            <span className="text-white font-black">$1.00 USDT</span>
+            {/* <span className="text-white font-black">$1.00 USDT</span> */}
             <div className="w-px h-4 bg-white/10 mx-1" />
             <span className={`font-black ${profile?.balance! >= 1 ? 'text-green-500' : 'text-red-500'}`}>
               {profile?.balance! >= 1 ? 'LIQUIDITY SUFFICIENT' : `INSUFFICIENT ($${(1 - profile?.balance!).toFixed(2)} REQUIRED)`}

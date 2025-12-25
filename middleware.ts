@@ -77,11 +77,12 @@ import { NextResponse, type NextRequest } from 'next/server'
 
 export async function middleware(request: NextRequest) {
   // Public routes that don't require authentication
-  const publicRoutes = ['/tos', '/privacy', '/']
+  const publicRoutes = ['/tos', '/privacy', '/', '/markets', '/market']
   const pathname = request.nextUrl.pathname
 
   // Check if route is public
-  const isPublicRoute = publicRoutes.some(route => pathname === route || pathname.startsWith(route))
+  // Support both exact match and prefix match (e.g. /market/[id])
+  const isPublicRoute = publicRoutes.some(route => pathname === route || pathname.startsWith(route + '/')) || publicRoutes.includes(pathname)
   const isAuthRoute = pathname.startsWith('/login') || pathname.startsWith('/auth')
 
   let supabaseResponse = NextResponse.next({

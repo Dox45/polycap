@@ -17,17 +17,23 @@ export type Market = {
   description: string | null
   school: string | null
   category: 'School' | 'Politics' | 'Business' | 'Entertainment'
-  price: number                 // fixed stake per participant
+  base_unit: number             // Single bet unit (e.g. 1000)
+  creator_stake: number          // Amount staked by creator (min 5000)
+  min_pool: number              // Minimum total stake required
+  total_yes_stake: number       // total staked on YES (NGN)
+  total_no_stake: number        // total staked on NO (NGN)
   status: 'active' | 'closed' | 'resolved'
   resolution: 'yes' | 'no' | 'invalid' | null
-  end_date: string
+  open_time: string             // ISO string, when betting starts
+  close_time: string            // ISO string, when betting ends
+  resolution_time: string       // ISO string, when market can be resolved
   resolved_at: string | null
   created_by: string | null
   created_at: string
   updated_at: string
-  platform_fee?: number         // optional: % fee for platform revenue
-  max_participants?: number | null
-  min_participants?: number | null
+  platform_fee: number          // % fee (e.g. 10)
+  max_participants: number | null
+  min_participants: number | null
 }
 
 
@@ -36,10 +42,12 @@ export type Position = {
   user_id: string
   market_id: string
   outcome: 'yes' | 'no'
-  amount: number
+  stake_amount: number          // total amount staked
+  weight: number                // amount / base_unit
   is_active: boolean
   payout: number
   created_at: string
+  updated_at: string
 }
 
 export type Transaction = {

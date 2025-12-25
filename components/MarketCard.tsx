@@ -3,7 +3,10 @@
 import { Market } from '@/types'
 import Link from 'next/link'
 import { formatDistanceToNow } from 'date-fns'
-import { Clock, DollarSign } from 'lucide-react'
+import { Clock, DollarSign, TrendingUp } from 'lucide-react'
+import ShareButton from './ShareButton'
+
+const NGN_USD_RATE = 1500
 
 interface MarketCardProps {
   market: Market
@@ -48,7 +51,7 @@ export default function MarketCard({ market }: MarketCardProps) {
 
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
-          <div className="flex gap-2">
+          <div className="flex gap-2 items-center">
             <span
               className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border ${getCategoryBadgeColor(
                 market.category
@@ -56,18 +59,20 @@ export default function MarketCard({ market }: MarketCardProps) {
             >
               {market.category}
             </span>
-            <span
-              className="px-3 py-1 rounded-full bg-white/5 text-slate-400 border border-white/10 text-[10px] font-black uppercase tracking-widest"
-            >
-              {market.school}
-            </span>
+            <ShareButton marketId={market.id} title={market.title} variant="icon" />
           </div>
           <div className="flex items-center gap-1.5 text-slate-500 text-[10px] font-bold uppercase tracking-wider">
-            <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
+            <div className={`w-1.5 h-1.5 rounded-full animate-pulse ${new Date() < new Date(market.open_time) ? 'bg-orange-500' :
+              new Date() < new Date(market.close_time) ? 'bg-green-500' : 'bg-red-500'
+              }`} />
             <span>
-              {formatDistanceToNow(new Date(market.end_date), {
-                addSuffix: true,
-              })}
+              {new Date() < new Date(market.open_time) ? 'Opening In ' :
+                new Date() < new Date(market.close_time) ? 'Ending In ' : 'Post-Lock '}
+              {formatDistanceToNow(
+                new Date() < new Date(market.open_time) ? new Date(market.open_time) :
+                  new Date() < new Date(market.close_time) ? new Date(market.close_time) : new Date(market.resolution_time),
+                { addSuffix: true }
+              )}
             </span>
           </div>
         </div>
@@ -90,25 +95,32 @@ export default function MarketCard({ market }: MarketCardProps) {
             <div className="p-1.5 rounded-lg bg-white/5">
               <DollarSign className="w-3.5 h-3.5 text-slate-400" />
             </div>
-            <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Stake</span>
+            <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Base Unit</span>
           </div>
-          <span className="text-xl font-mono font-black text-white">
-            ${market.price.toFixed(2)}
-          </span>
+          <div className="text-right">
+            <div className="text-xl font-mono font-black text-white">
+              ₦{market.base_unit.toLocaleString()}
+            </div>
+            <div className="text-[9px] font-bold text-blue-500/60 uppercase tracking-widest text-right mt-0.5">
+              ≈ ${(market.base_unit / NGN_USD_RATE).toFixed(2)} USD
+            </div>
+          </div>
         </div>
 
-        {/* Participants */}
         <div className="grid grid-cols-2 gap-4">
           <div className="bg-purple-500/[0.03] border border-purple-500/10 rounded-2xl p-4 group-hover:bg-purple-500/[0.05] transition-colors">
-            <div className="text-[9px] text-purple-400/60 mb-1 font-black uppercase tracking-widest">Min Entry</div>
-            <div className="text-xl font-mono font-black text-white">
-              {market.min_participants || 0}
+            <div className="text-[9px] text-purple-400/60 mb-1 font-black uppercase tracking-widest text-left">Liquidity</div>
+            <div className="text-lg font-mono font-black text-white text-left">
+              ₦{(market.total_yes_stake + market.total_no_stake).toLocaleString()}
+            </div>
+            <div className="text-[8px] font-bold text-blue-500/40 uppercase tracking-tighter text-left mt-0.5">
+              ≈ ${((market.total_yes_stake + market.total_no_stake) / NGN_USD_RATE).toFixed(2)} USD
             </div>
           </div>
           <div className="bg-indigo-500/[0.03] border border-indigo-500/10 rounded-2xl p-4 group-hover:bg-indigo-500/[0.05] transition-colors">
-            <div className="text-[9px] text-indigo-400/60 mb-1 font-black uppercase tracking-widest">Pool Cap</div>
-            <div className="text-xl font-mono font-black text-white">
-              {market.max_participants || 0}
+            <div className="text-[9px] text-indigo-400/60 mb-1 font-black uppercase tracking-widest">Pool Weight</div>
+            <div className="text-xl font-mono font-black text-white text-right">
+              {((market.total_yes_stake + market.total_no_stake) / market.base_unit)} <span className="text-[10px] text-slate-600">U</span>
             </div>
           </div>
         </div>

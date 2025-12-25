@@ -9,14 +9,14 @@ interface UserCreateMarketModalProps {
   userId: string
 }
 
-const MARKET_CREATION_FEE = 1 // $1 fee to create a market
+const NGN_USD_RATE = 1500
 
 export default function UserCreateMarketModal({
   userBalance,
   userId,
 }: UserCreateMarketModalProps) {
   const [isOpen, setIsOpen] = useState(false)
-  const [step, setStep] = useState<'info' | 'payment' | 'review'>('info')
+  const [step, setStep] = useState<'info' | 'timing' | 'side' | 'payment' | 'review'>('info')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [showSuccess, setShowSuccess] = useState(false)
@@ -28,12 +28,15 @@ export default function UserCreateMarketModal({
     description: '',
     school: '',
     category: 'School' as 'School' | 'Politics' | 'Business' | 'Entertainment',
-    end_date: '',
+    open_time: '',
+    close_time: '',
+    resolution_time: '',
     resolution_criteria: '',
-    price: 10, // default stake amount
-    minParticipants: 2, // minimum participants per side
-    maxParticipants: 100, // optional cap per side
-    platformFee: 3, // percentage
+    base_unit: 1000,
+    creator_stake: 5000,
+    min_pool: 10000,
+    platformFee: 10,
+    creator_side: 'yes' as 'yes' | 'no'
   })
 
   // Success Modal Component
@@ -91,25 +94,32 @@ export default function UserCreateMarketModal({
     )
   }
 
-  const hasEnoughBalance = userBalance >= MARKET_CREATION_FEE
+  const usdStakeRequired = formData.creator_stake / NGN_USD_RATE
+  const hasEnoughBalance = userBalance >= usdStakeRequired
 
   const handleNext = () => {
     setError('')
-    if (!formData.title.trim()) { setError('Market title is required'); return; }
-    if (formData.title.length < 10) { setError('Market title must be at least 10 characters'); return; }
-    if (!formData.description.trim()) { setError('Description is required'); return; }
-    if (formData.description.length < 20) { setError('Description must be at least 20 characters'); return; }
-    if (formData.school.length > 10) { setError('Campus initial exceeded maximum length'); return; }
-    if (!formData.end_date) { setError('End date is required'); return; }
-    if (new Date(formData.end_date) <= new Date()) { setError('End date must be in the future'); return; }
-    if (!formData.resolution_criteria.trim()) { setError('Resolution criteria is required'); return; }
-    if (!formData.price || formData.price <= 0) { setError('Stake amount must be greater than 0'); return; }
-    if (!formData.minParticipants || formData.minParticipants < 1) { setError('Minimum participants per side must be at least 1'); return; }
-    if (formData.maxParticipants && formData.maxParticipants < formData.minParticipants) {
-      setError('Maximum participants must be greater than or equal to minimum participants');
-      return;
+    if (step === 'info') {
+      if (!formData.title.trim() || formData.title.length < 10) { setError('Title must be ≥ 10 chars'); return; }
+      if (!formData.description.trim() || formData.description.length < 20) { setError('Description must be ≥ 20 chars'); return; }
+      if (formData.school.length > 10) { setError('Campus ID too long'); return; }
+      setStep('timing')
+    } else if (step === 'timing') {
+      const now = new Date()
+      const open = new Date(formData.open_time)
+      const close = new Date(formData.close_time)
+      const res = new Date(formData.resolution_time)
+      if (!formData.open_time || open < now) { setError('Open time must be future'); return; }
+      if (!formData.close_time || close <= open) { setError('Close must be after open'); return; }
+      if (!formData.resolution_time || res <= close) { setError('Resolution must be after close'); return; }
+      setStep('side')
+    } else if (step === 'side') {
+      if (formData.base_unit < 100) { setError('Min base unit ₦100'); return; }
+      if (formData.creator_stake < 2000) { setError('Min stake ₦2,000'); return; }
+      if (formData.creator_stake % formData.base_unit !== 0) { setError('Stake must be multiple of base unit'); return; }
+      if (formData.min_pool < formData.creator_stake) { setError('Min pool ≥ Stake'); return; }
+      setStep('payment')
     }
-    setStep('payment')
   }
 
   const handleCreateMarket = async () => {
@@ -141,12 +151,15 @@ export default function UserCreateMarketModal({
       description: '',
       school: '',
       category: 'School',
-      end_date: '',
+      open_time: '',
+      close_time: '',
+      resolution_time: '',
       resolution_criteria: '',
-      price: 10,
-      minParticipants: 2,
-      maxParticipants: 100,
-      platformFee: 3,
+      base_unit: 1000,
+      creator_stake: 5000,
+      min_pool: 10000,
+      platformFee: 10,
+      creator_side: 'yes'
     })
     setError('')
     setIsOpen(false)
@@ -179,9 +192,11 @@ export default function UserCreateMarketModal({
                 </div>
                 <div>
                   <h2 className="text-2xl font-black text-white uppercase tracking-tight">
-                    {step === 'info' && 'Protocol Parameters'}
-                    {step === 'payment' && 'Financial Settlement'}
-                    {step === 'review' && 'Pre-Flight Review'}
+                    {step === 'info' && '1. Registry Parameters'}
+                    {step === 'timing' && '2. Temporal Constraints'}
+                    {step === 'side' && '3. Market Positioning'}
+                    {step === 'payment' && '4. Protocol Initialization'}
+                    {step === 'review' && 'Final Verification'}
                   </h2>
                   <div className="flex items-center gap-2 mt-1">
                     <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
@@ -191,7 +206,7 @@ export default function UserCreateMarketModal({
                       <div className="flex items-center gap-2">
                         <div className="w-1 h-1 rounded-full bg-slate-700" />
                         <div className="text-[10px] font-black text-blue-500 uppercase tracking-widest">
-                          Fee: ${MARKET_CREATION_FEE.toFixed(2)}
+                          CREATION: FREE
                         </div>
                       </div>
                     )}
@@ -282,67 +297,123 @@ export default function UserCreateMarketModal({
                       />
                     </div>
 
+                  </div>
+                </div>
+              )}
+
+              {step === 'timing' && (
+                <div className="space-y-8 animate-in slide-in-from-right-4 duration-500">
+                  <div className="space-y-6">
+                    <div>
+                      <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1">
+                        Betting Window Opens <span className="text-purple-500">*</span>
+                      </label>
+                      <input
+                        type="datetime-local"
+                        value={formData.open_time}
+                        onChange={(e) => setFormData({ ...formData, open_time: e.target.value })}
+                        className="w-full bg-[#111114] text-white px-6 py-4 rounded-2xl border border-white/5 focus:border-purple-500/50 focus:bg-[#1a1a1e] focus:outline-none transition-all font-mono font-bold"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1">
+                        Betting Window Closes <span className="text-purple-500">*</span>
+                      </label>
+                      <input
+                        type="datetime-local"
+                        value={formData.close_time}
+                        onChange={(e) => setFormData({ ...formData, close_time: e.target.value })}
+                        className="w-full bg-[#111114] text-white px-6 py-4 rounded-2xl border border-white/5 focus:border-purple-500/50 focus:bg-[#1a1a1e] focus:outline-none transition-all font-mono font-bold"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1">
+                        Event Resolution Target <span className="text-purple-500">*</span>
+                      </label>
+                      <input
+                        type="datetime-local"
+                        value={formData.resolution_time}
+                        onChange={(e) => setFormData({ ...formData, resolution_time: e.target.value })}
+                        className="w-full bg-[#111114] text-white px-6 py-4 rounded-2xl border border-white/5 focus:border-purple-500/50 focus:bg-[#1a1a1e] focus:outline-none transition-all font-mono font-bold"
+                      />
+                    </div>
+                  </div>
+                  <div className="bg-[#0a1120] border border-blue-500/10 rounded-[1.5rem] p-6">
+                    <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider leading-relaxed">
+                      <span className="text-white font-black block mb-1">Temporal Lock Protocol</span>
+                      Markets must follow the linear timeline: Open → Close → Resolve. Overlapping windows will trigger a protocol rejection.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {step === 'side' && (
+                <div>
+                  <div className="space-y-8 animate-in slide-in-from-right-4 duration-500">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div>
                         <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1">
-                          Terminal Lifecycle <span className="text-purple-500">*</span>
+                          Base Unit (₦) <span className="text-purple-500">*</span>
                         </label>
                         <input
-                          type="datetime-local"
-                          value={formData.end_date}
-                          onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
-                          className="w-full bg-[#111114] text-white px-6 py-4 rounded-2xl border border-white/5 focus:border-purple-500/50 focus:bg-[#1a1a1e] focus:outline-none transition-all font-mono font-bold"
+                          type="number"
+                          value={formData.base_unit}
+                          onChange={(e) => setFormData({ ...formData, base_unit: Number(e.target.value) })}
+                          className="w-full bg-[#111114] text-white px-6 py-4 rounded-2xl border border-white/5 focus:border-purple-500/50 transition-all font-mono font-black"
                         />
                       </div>
                       <div>
                         <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1">
-                          Stake Threshold ($) <span className="text-purple-500">*</span>
+                          Min Pool Requirement (₦)
                         </label>
-                        <div className="relative">
-                          <span className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-600 font-mono font-black">$</span>
-                          <input
-                            type="number"
-                            value={formData.price}
-                            onChange={(e) => setFormData({ ...formData, price: Number(e.target.value) })}
-                            className="w-full bg-[#111114] text-white pl-12 pr-6 py-4 rounded-2xl border border-white/5 focus:border-purple-500/50 focus:bg-[#1a1a1e] focus:outline-none transition-all font-mono font-black"
-                          />
-                        </div>
+                        <input
+                          type="number"
+                          value={formData.min_pool}
+                          onChange={(e) => setFormData({ ...formData, min_pool: Number(e.target.value) })}
+                          className="w-full bg-[#111114] text-white px-6 py-4 rounded-2xl border border-white/5 focus:border-purple-500/50 transition-all font-mono font-black"
+                        />
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                      <div>
-                        <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1">
-                          Min Nodes <span className="text-purple-500">*</span>
-                        </label>
-                        <input
-                          type="number"
-                          value={formData.minParticipants}
-                          onChange={(e) => setFormData({ ...formData, minParticipants: Number(e.target.value) })}
-                          className="w-full bg-[#111114] text-white px-6 py-4 rounded-2xl border border-white/5 focus:border-purple-500/50 focus:bg-[#1a1a1e] focus:outline-none transition-all font-mono font-black"
-                        />
+                    <div>
+                      <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-4 px-1">
+                        Choose Your Position <span className="text-purple-500">*</span>
+                      </label>
+                      <div className="grid grid-cols-2 gap-4">
+                        <button
+                          onClick={() => setFormData({ ...formData, creator_side: 'yes' })}
+                          className={`py-6 rounded-2xl border-2 transition-all font-black uppercase tracking-widest ${formData.creator_side === 'yes'
+                            ? 'bg-green-500/10 border-green-500 text-green-400'
+                            : 'bg-[#111114] border-white/5 text-slate-500 hover:border-white/10'
+                            }`}
+                        >
+                          YES SIDE
+                        </button>
+                        <button
+                          onClick={() => setFormData({ ...formData, creator_side: 'no' })}
+                          className={`py-6 rounded-2xl border-2 transition-all font-black uppercase tracking-widest ${formData.creator_side === 'no'
+                            ? 'bg-red-500/10 border-red-500 text-red-400'
+                            : 'bg-[#111114] border-white/5 text-slate-500 hover:border-white/10'
+                            }`}
+                        >
+                          NO SIDE
+                        </button>
                       </div>
-                      <div>
-                        <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1">
-                          Cap Nodes
-                        </label>
-                        <input
-                          type="number"
-                          value={formData.maxParticipants}
-                          onChange={(e) => setFormData({ ...formData, maxParticipants: Number(e.target.value) })}
-                          className="w-full bg-[#111114] text-white px-6 py-4 rounded-2xl border border-white/5 focus:border-purple-500/50 focus:bg-[#1a1a1e] focus:outline-none transition-all font-mono font-black"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1">
-                          Yield Fee (%)
-                        </label>
-                        <input
-                          type="number"
-                          value={formData.platformFee}
-                          onChange={(e) => setFormData({ ...formData, platformFee: Number(e.target.value) })}
-                          className="w-full bg-[#111114] text-white px-6 py-4 rounded-2xl border border-white/5 focus:border-purple-500/50 focus:bg-[#1a1a1e] focus:outline-none transition-all font-mono font-black"
-                        />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1">
+                        Creator Stake (₦) <span className="text-purple-500">*</span>
+                      </label>
+                      <input
+                        type="number"
+                        step={formData.base_unit}
+                        value={formData.creator_stake}
+                        onChange={(e) => setFormData({ ...formData, creator_stake: Number(e.target.value) })}
+                        className="w-full bg-[#111114] text-white px-6 py-4 rounded-2xl border border-white/5 focus:border-purple-500/50 transition-all font-mono font-black"
+                      />
+                      <div className="text-[9px] font-bold text-slate-600 mt-2 uppercase tracking-widest text-right">
+                        Yield: {formData.creator_stake / formData.base_unit} Units
                       </div>
                     </div>
                   </div>
@@ -374,36 +445,23 @@ export default function UserCreateMarketModal({
                     <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                     <div className="space-y-6">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Deployment Allocation</span>
+                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Archival Stake (converted)</span>
                         <span className="text-3xl font-mono font-black text-white tracking-tighter">
-                          ${MARKET_CREATION_FEE.toFixed(2)}
+                          ${usdStakeRequired.toFixed(2)}
                         </span>
+                      </div>
+                      <div className="text-[10px] font-bold text-slate-600 uppercase tracking-widest mt-1">
+                        Equivalent to ₦{formData.creator_stake.toLocaleString()} • Rate: 1500:1
                       </div>
                       <div className="h-px bg-white/5" />
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Vault Liquidity</span>
+                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Available Balance</span>
                         <div className="text-right">
                           <div className={`text-xl font-mono font-bold ${hasEnoughBalance ? 'text-green-400' : 'text-red-400'}`}>
                             ${userBalance.toFixed(2)}
                           </div>
-                          {!hasEnoughBalance && (
-                            <div className="text-[9px] font-black text-red-500/80 uppercase tracking-widest mt-1">
-                              INSUFFICIENT FUNDS
-                            </div>
-                          )}
                         </div>
                       </div>
-                      {hasEnoughBalance && (
-                        <>
-                          <div className="h-px bg-white/5" />
-                          <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Residual Balance</span>
-                            <span className="text-xl font-mono font-bold text-white/60">
-                              ${(userBalance - MARKET_CREATION_FEE).toFixed(2)}
-                            </span>
-                          </div>
-                        </>
-                      )}
                     </div>
                   </div>
 
@@ -411,7 +469,7 @@ export default function UserCreateMarketModal({
                     <div className="bg-red-500/5 border border-red-500/10 rounded-2xl p-6">
                       <p className="text-[10px] text-red-400/80 font-bold uppercase tracking-wider leading-relaxed">
                         <span className="text-red-500 font-black block mb-1">Liquidity Fault</span>
-                        You require an additional ${(MARKET_CREATION_FEE - userBalance).toFixed(2)} to initialize this protocol link.
+                        You require an additional ${(usdStakeRequired - userBalance).toFixed(2)} USD to initialize this protocol link.
                       </p>
                     </div>
                   )}
@@ -439,7 +497,7 @@ export default function UserCreateMarketModal({
                       <div>
                         <div className="text-sm font-black text-green-400 uppercase tracking-tight">Settlement Authorized</div>
                         <div className="text-[9px] font-black text-green-500/60 uppercase tracking-[0.2em]">
-                          LOCKED: ${MARKET_CREATION_FEE.toFixed(2)} USDT
+                          LOCKED: ${usdStakeRequired.toFixed(2)} USD
                         </div>
                       </div>
                     </div>
@@ -452,20 +510,20 @@ export default function UserCreateMarketModal({
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div className="bg-[#111114] border border-white/5 rounded-2xl p-6">
-                        <div className="text-[9px] font-black text-slate-600 uppercase tracking-widest mb-2">Namespace</div>
-                        <div className="text-white font-black uppercase tracking-wider">{formData.category}</div>
+                        <div className="text-[9px] font-black text-slate-600 uppercase tracking-widest mb-2">Namespace / Side</div>
+                        <div className="text-white font-black uppercase tracking-wider">{formData.category} / {formData.creator_side}</div>
                       </div>
                       <div className="bg-[#111114] border border-white/5 rounded-2xl p-6">
-                        <div className="text-[9px] font-black text-slate-600 uppercase tracking-widest mb-2">Expiry Cycle</div>
+                        <div className="text-[9px] font-black text-slate-600 uppercase tracking-widest mb-2">Resolution Cycle</div>
                         <div className="text-white font-mono font-bold">
-                          {new Date(formData.end_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+                          {new Date(formData.resolution_time).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
                         </div>
                       </div>
                     </div>
                     <div className="bg-[#111114] border border-white/5 rounded-2xl p-6">
-                      <div className="text-[9px] font-black text-slate-600 uppercase tracking-widest mb-2">Archival Logic</div>
-                      <div className="text-slate-400 text-xs font-medium leading-relaxed italic line-clamp-2">
-                        "{formData.resolution_criteria}"
+                      <div className="text-[9px] font-black text-slate-600 uppercase tracking-widest mb-2">Unit Positioning</div>
+                      <div className="text-white font-mono font-bold italic">
+                        ₦{formData.creator_stake.toLocaleString()} (@ {formData.base_unit} per unit)
                       </div>
                     </div>
                   </div>
@@ -502,10 +560,46 @@ export default function UserCreateMarketModal({
                 </div>
               )}
 
-              {step === 'payment' && (
+              {step === 'timing' && (
                 <div className="flex gap-4 animate-in fade-in duration-300">
                   <button
                     onClick={() => setStep('info')}
+                    className="flex-1 px-8 py-4 rounded-2xl bg-white/5 text-slate-400 hover:text-white hover:bg-white/10 transition-all font-black text-xs uppercase tracking-widest"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    onClick={handleNext}
+                    className="flex-2 bg-white text-black font-black uppercase tracking-widest px-8 py-4 rounded-2xl transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98] shadow-[0_0_20px_rgba(255,255,255,0.1)] flex items-center justify-center gap-2"
+                  >
+                    Set Timeline
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+
+              {step === 'side' && (
+                <div className="flex gap-4 animate-in fade-in duration-300">
+                  <button
+                    onClick={() => setStep('timing')}
+                    className="flex-1 px-8 py-4 rounded-2xl bg-white/5 text-slate-400 hover:text-white hover:bg-white/10 transition-all font-black text-xs uppercase tracking-widest"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    onClick={handleNext}
+                    className="flex-2 bg-white text-black font-black uppercase tracking-widest px-8 py-4 rounded-2xl transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98] shadow-[0_0_20px_rgba(255,255,255,0.1)] flex items-center justify-center gap-2"
+                  >
+                    Confirm Stake
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+
+              {step === 'payment' && (
+                <div className="flex gap-4 animate-in fade-in duration-300">
+                  <button
+                    onClick={() => setStep('side')}
                     className="flex-1 px-8 py-4 rounded-2xl bg-white/5 text-slate-400 hover:text-white hover:bg-white/10 transition-all font-black text-xs uppercase tracking-widest"
                   >
                     Step Back

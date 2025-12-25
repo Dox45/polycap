@@ -225,12 +225,12 @@ export default async function ProfilePage() {
                             {getTransactionIcon(tx.type)}
                           </div>
                           <div>
-                            <div className="flex items-center gap-2 mb-1">
+                            <div className="flex items-center flex-wrap gap-2 mb-1">
                               <div className="text-lg font-black text-white uppercase tracking-tight">
                                 {tx.type}
                               </div>
                               {tx.outcome && (
-                                <span className="px-2 py-0.5 rounded-md bg-white/5 text-slate-500 text-[9px] font-black uppercase tracking-widest border border-white/5">
+                                <span className="px-2 py-0.5 rounded-md bg-white/5 text-slate-500 text-[9px] font-black uppercase tracking-widest border border-white/5 truncate max-w-[150px]">
                                   {tx.outcome}
                                 </span>
                               )}

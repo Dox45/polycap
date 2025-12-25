@@ -7,6 +7,8 @@ import { useRouter } from 'next/navigation'
 import { TrendingUp, Wallet, AlertCircle } from 'lucide-react'
 import { toast } from 'sonner'
 
+const NGN_USD_RATE = 1500
+
 interface TradingPanelProps {
   market: Market
   userBalance: number
@@ -15,13 +17,16 @@ interface TradingPanelProps {
 
 export default function TradingPanel({ market, userBalance, userId }: TradingPanelProps) {
   const [selectedOutcome, setSelectedOutcome] = useState<'yes' | 'no'>('yes')
+  const [units, setUnits] = useState(1)
   const [loading, setLoading] = useState(false)
   const router = useRouter()
   const supabase = createClient()
 
-  const isMarketExpired = new Date(market.end_date) < new Date()
+  const now = new Date()
+  const isOpen = now >= new Date(market.open_time)
+  const isClosed = now >= new Date(market.close_time)
   const isMarketResolved = market.status === 'resolved'
-  const canTrade = !isMarketExpired && !isMarketResolved && market.status === 'active'
+  const canTrade = isOpen && !isClosed && !isMarketResolved && market.status === 'active'
 
   const handleTrade = async () => {
 
@@ -30,8 +35,11 @@ export default function TradingPanel({ market, userBalance, userId }: TradingPan
       return
     }
 
-    if (market.price > userBalance) {
-      toast.error('Insufficient balance')
+    const totalStakeNgn = units * market.base_unit
+    const totalStakeUsd = totalStakeNgn / NGN_USD_RATE
+
+    if (totalStakeUsd > userBalance) {
+      toast.error(`Insufficient balance. Need $${totalStakeUsd.toFixed(2)} USD`)
       return
     }
 
@@ -44,7 +52,7 @@ export default function TradingPanel({ market, userBalance, userId }: TradingPan
         body: JSON.stringify({
           market_id: market.id,
           outcome: selectedOutcome,
-          amount: market.price
+          amount: units * market.base_unit
         }),
       })
 
@@ -73,17 +81,19 @@ export default function TradingPanel({ market, userBalance, userId }: TradingPan
             <AlertCircle className="w-5 h-5 text-orange-400" />
             <p className="text-sm text-orange-400 font-bold uppercase tracking-tight">
               {isMarketResolved
-                ? `Resolution Event: ${market.resolution?.toUpperCase()}`
-                : isMarketExpired
+                ? `Archived: ${market.resolution?.toUpperCase()}`
+                : isClosed
                   ? 'Market Lifecycle Complete'
-                  : 'Trading Temporarily Suspended'}
+                  : !isOpen
+                    ? 'Market Activation Pending'
+                    : 'Trading Temporarily Suspended'}
             </p>
           </div>
         </div>
       )}
 
       {/* Outcome Selection */}
-      <div className="grid grid-cols-2 gap-4 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
         <button
           onClick={() => setSelectedOutcome('yes')}
           disabled={!canTrade}
@@ -93,8 +103,9 @@ export default function TradingPanel({ market, userBalance, userId }: TradingPan
             }`}
         >
           <div className="relative z-10 text-center">
-            <div className={`text-[10px] font-black uppercase tracking-[0.2em] mb-2 transition-colors duration-500 ${selectedOutcome === 'yes' ? 'text-purple-400' : 'text-slate-500'}`}>Yes</div>
-            <div className="text-3xl font-mono font-black text-white tracking-tighter">${market.price.toFixed(2)}</div>
+            <div className={`text-[10px] font-black uppercase tracking-[0.2em] mb-2 transition-colors duration-500 ${selectedOutcome === 'yes' ? 'text-purple-400' : 'text-slate-500'}`}>Target: Yes</div>
+            <div className="text-2xl sm:text-3xl font-mono font-black text-white tracking-tighter">₦{market.base_unit.toLocaleString()}</div>
+            <div className="text-[8px] font-bold text-slate-600 uppercase mt-1">Per Unit</div>
           </div>
           {selectedOutcome === 'yes' && (
             <div className="absolute inset-x-0 bottom-0 h-1 bg-purple-500 shadow-[0_0_15px_rgba(168,85,247,0.8)]" />
@@ -110,8 +121,9 @@ export default function TradingPanel({ market, userBalance, userId }: TradingPan
             }`}
         >
           <div className="relative z-10 text-center">
-            <div className={`text-[10px] font-black uppercase tracking-[0.2em] mb-2 transition-colors duration-500 ${selectedOutcome === 'no' ? 'text-red-400' : 'text-slate-500'}`}>No</div>
-            <div className="text-3xl font-mono font-black text-white tracking-tighter">${market.price.toFixed(2)}</div>
+            <div className={`text-[10px] font-black uppercase tracking-[0.2em] mb-2 transition-colors duration-500 ${selectedOutcome === 'no' ? 'text-red-400' : 'text-slate-500'}`}>Target: No</div>
+            <div className="text-2xl sm:text-3xl font-mono font-black text-white tracking-tighter">₦{market.base_unit.toLocaleString()}</div>
+            <div className="text-[8px] font-bold text-slate-600 uppercase mt-1">Per Unit</div>
           </div>
           {selectedOutcome === 'no' && (
             <div className="absolute inset-x-0 bottom-0 h-1 bg-red-500 shadow-[0_0_15px_rgba(239,68,68,0.8)]" />
@@ -119,13 +131,37 @@ export default function TradingPanel({ market, userBalance, userId }: TradingPan
         </button>
       </div>
 
+      {/* Unit Selector */}
+      <div className="mb-8 space-y-4">
+        <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] px-1">
+          Allocation Units
+        </label>
+        <div className="flex items-center gap-4 bg-white/[0.03] p-2 rounded-2xl border border-white/5">
+          <button
+            onClick={() => setUnits(Math.max(1, units - 1))}
+            className="w-12 h-12 rounded-xl bg-white/5 border border-white/5 flex items-center justify-center text-xl font-bold hover:bg-white/10 transition-colors"
+          >
+            -
+          </button>
+          <div className="flex-1 text-center font-mono font-black text-2xl text-white">
+            {units}
+          </div>
+          <button
+            onClick={() => setUnits(units + 1)}
+            className="w-12 h-12 rounded-xl bg-white/5 border border-white/5 flex items-center justify-center text-xl font-bold hover:bg-white/10 transition-colors"
+          >
+            +
+          </button>
+        </div>
+      </div>
+
       {/* User Balance */}
       <div className="mb-8 px-6 py-4 rounded-2xl bg-white/[0.03] border border-white/5 flex items-center justify-between">
         <div className="flex items-center gap-2 text-slate-500">
           <Wallet className="w-4 h-4" />
-          <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">Available</span>
+          <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">Available Balance</span>
         </div>
-        <div className="text-sm font-mono font-bold text-white">${userBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
+        <div className="text-sm font-mono font-bold text-white">${userBalance.toFixed(2)} USD</div>
       </div>
 
 
@@ -150,8 +186,18 @@ export default function TradingPanel({ market, userBalance, userId }: TradingPan
 
       {/* Info */}
       <div className="mt-8 p-5 rounded-2xl bg-white/[0.02] border border-white/5">
-        <div className="text-[9px] font-black text-slate-600 uppercase tracking-widest leading-relaxed">
-          Order Protocol: Assets are pooled within this market ecosystem. Correct predictions share 100% of opposing stakes minus protocol maintenance.
+        <div className="space-y-4">
+          <div className="flex justify-between items-center text-[9px] font-black uppercase tracking-widest">
+            <span className="text-slate-600">Total Order Value</span>
+            <div className="text-right">
+              <div className="text-white">₦{(units * market.base_unit).toLocaleString()}</div>
+              <div className="text-blue-500/60 mt-0.5">≈ ${(units * market.base_unit / NGN_USD_RATE).toFixed(2)} USD</div>
+            </div>
+          </div>
+          <div className="h-px bg-white/5" />
+          <div className="text-[9px] font-black text-slate-600 uppercase tracking-widest leading-relaxed">
+            Order Protocol: Assets are pooled within this market ecosystem. Correct predictions share 100% of opposing stakes minus protocol maintenance.
+          </div>
         </div>
       </div>
     </div>

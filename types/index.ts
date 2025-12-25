@@ -15,6 +15,7 @@ export type Market = {
   id: string
   title: string
   description: string | null
+  school: string | null
   category: 'School' | 'Politics' | 'Business' | 'Entertainment'
   price: number                 // fixed stake per participant
   status: 'active' | 'closed' | 'resolved'
@@ -93,7 +94,8 @@ export type LeaderboardEntry = {
 export type CreateMarketInput = {
   title: string
   description: string
-  category: 'School' | 'Politics' | 'Business'
+  school: string
+  category: 'School' | 'Politics' | 'Business' | 'Entertainment'
   end_date: string
 }
 

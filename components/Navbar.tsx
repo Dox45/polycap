@@ -6,6 +6,7 @@ import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { User, LogOut, Menu, X, Wallet, Trophy } from 'lucide-react'
+import WalletModal from './WalletModal'
 
 interface NavbarProps {
   profile: Profile | null
@@ -15,6 +16,7 @@ export default function Navbar({ profile: initialProfile }: NavbarProps) {
   const [profile, setProfile] = useState<Profile | null>(initialProfile)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const [isWalletModalOpen, setIsWalletModalOpen] = useState(false)
 
   const router = useRouter()
   const pathname = usePathname()
@@ -78,130 +80,128 @@ export default function Navbar({ profile: initialProfile }: NavbarProps) {
   return (
     // <nav className="bg-[rgba(20,23,25,0.4)] backdrop-blur-lg/95 border-b border-slate-800 sticky top-0 z-50">
     <nav
-      className={`sticky top-0 z-50 transition-all duration-300
+      className={`sticky top-0 z-50 transition-all duration-500
     ${scrolled
-          ? 'bg-slate-900/70 backdrop-blur-md border-b border-slate-800'
+          ? 'bg-[#0a0a0b]/40 backdrop-blur-xl border-b border-white/5 shadow-[0_4px_30px_rgba(0,0,0,0.1)]'
           : 'bg-transparent backdrop-blur-none border-b border-transparent'
         }
   `}
     >
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
+        <div className="flex items-center justify-between h-20">
           {/* Logo */}
-          <Link href="/markets" className="flex items-center gap-2">
-            <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-gray[300] rounded-xl flex items-center justify-center">
-              <span className="text-xl font-bold text-white">P</span>
+          <Link href="/markets" className="flex items-center gap-3 group">
+            <div className="w-10 h-10 bg-gradient-to-br from-purple-600 to-blue-600 rounded-xl flex items-center justify-center shadow-[0_0_20px_rgba(147,51,234,0.3)] group-hover:scale-110 transition-transform duration-500">
+              <span className="text-xl font-black text-white italic">P</span>
             </div>
-            <span className="text-xl font-bold bg-white bg-clip-text text-transparent">
+            <span className="text-2xl font-black tracking-tighter bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent group-hover:to-white transition-all duration-500">
               PolyCap
             </span>
           </Link>
 
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center gap-6">
-            <Link
-              href="/markets"
-              className={`text-sm font-medium transition ${isActive('/markets')
-                ? 'text-blue-400'
-                : 'text-slate-300 hover:text-white'
-                }`}
-            >
-              Markets
-            </Link>
-            <Link
-              href="/p2p"
-              className={`text-sm font-medium transition ${isActive('/p2p')
-                ? 'text-purple-400'
-                : 'text-slate-300 hover:text-white'
-                }`}
-            >
-              P2P
-            </Link>
-            <Link
-              href="/create-market"
-              className={`text-sm font-medium transition ${isActive('/create-market')
-                ? 'text-blue-400'
-                : 'text-slate-300 hover:text-white'
-                }`}
-            >
-              Create Market
-            </Link>
-            <Link
-              href="/leaderboard"
-              className={`flex items-center gap-2 text-sm font-medium transition ${isActive('/leaderboard')
-                ? 'text-blue-400'
-                : 'text-slate-300 hover:text-white'
-                }`}
-            >
-              Leaderboard
-            </Link>
-            {profile?.is_admin && (
+          <div className="hidden md:flex items-center gap-1">
+            {[
+              { name: 'Markets', path: '/markets' },
+              { name: 'P2P', path: '/p2p' },
+              { name: 'Create', path: '/create-market' },
+              { name: 'Leaderboard', path: '/leaderboard', icon: Trophy },
+              ...(profile?.is_admin ? [{ name: 'Admin', path: '/admin' }] : [])
+            ].map((link) => (
               <Link
-                href="/admin"
-                className={`text-sm font-medium transition ${isActive('/admin')
-                  ? 'text-purple-400'
-                  : 'text-slate-300 hover:text-white'
+                key={link.path}
+                href={link.path}
+                className={`relative px-4 py-2 text-sm font-bold transition-all duration-300 group ${isActive(link.path)
+                  ? 'text-white'
+                  : 'text-slate-400 hover:text-white'
                   }`}
               >
-                Admin
+                <div className="flex items-center gap-2">
+                  {link.icon && <link.icon className={`w-4 h-4 ${isActive(link.path) ? 'text-purple-400' : ''}`} />}
+                  <span>{link.name}</span>
+                </div>
+                {isActive(link.path) && (
+                  <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-4 h-[2px] bg-purple-500 rounded-full shadow-[0_0_8px_rgba(168,85,247,0.8)]" />
+                )}
+                {!isActive(link.path) && (
+                  <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-[2px] bg-white group-hover:w-4 transition-all duration-300 rounded-full opacity-50" />
+                )}
               </Link>
-            )}
+            ))}
           </div>
 
           {/* Desktop User Menu */}
           <div className="hidden md:flex items-center gap-4">
-            {/* Balance Display */}
-            <Link
-              href="/profile"
-              className="bg-slate-800 hover:bg-slate-700 px-4 py-2 rounded-lg transition flex items-center gap-2"
+            {/* Balance Display -> Wallet Trigger */}
+            <button
+              onClick={() => setIsWalletModalOpen(true)}
+              className="group relative px-4 py-2 rounded-2xl bg-white/[0.03] border border-white/10 hover:bg-white/[0.06] hover:border-white/20 transition-all duration-300 overflow-hidden"
             >
-              <Wallet className="w-4 h-4 text-blue-400" />
-              <div className="text-sm">
-                <div className="text-slate-400 text-xs">Balance</div>
-                <div className="font-semibold text-white">
-                  ${profile?.balance?.toFixed(2) || '0.00'}
+              <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-blue-500/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+              <div className="flex items-center gap-3">
+                <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-400">
+                  <Wallet className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="text-[10px] text-slate-500 font-black uppercase tracking-widest leading-none mb-0.5">Vault</div>
+                  <div className="font-mono text-sm font-bold text-white leading-none">
+                    ${profile?.balance?.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </div>
                 </div>
               </div>
-            </Link>
+            </button>
+
+            <WalletModal
+              profile={profile}
+              isOpen={isWalletModalOpen}
+              onClose={() => setIsWalletModalOpen(false)}
+            />
 
             {/* User Dropdown */}
             <div className="relative group">
-              <button className="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-lg transition">
-                {profile?.avatar_url ? (
-                  <img
-                    src={profile.avatar_url}
-                    alt={profile.full_name || 'User'}
-                    className="w-8 h-8 rounded-full"
-                  />
-                ) : (
-                  <div className="w-8 h-8 bg-purple-500 rounded-full flex items-center justify-center">
-                    <User className="w-5 h-5 text-white" />
-                  </div>
-                )}
-                <span className="text-sm font-medium text-white max-w-[100px] truncate">
-                  {profile?.full_name || profile?.email?.split('@')[0] || 'User'}
-                </span>
+              <button className="flex items-center gap-3 px-2 py-2 pr-4 rounded-2xl bg-white/[0.03] border border-white/10 hover:bg-white/[0.06] hover:border-white/20 transition-all duration-300">
+                <div className="relative">
+                  {profile?.avatar_url ? (
+                    <img
+                      src={profile.avatar_url}
+                      alt={profile.full_name || 'User'}
+                      className="w-9 h-9 rounded-xl object-cover ring-1 ring-white/10 group-hover:ring-purple-500/50 transition-all"
+                    />
+                  ) : (
+                    <div className="w-9 h-9 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
+                      <User className="w-5 h-5 text-white" />
+                    </div>
+                  )}
+                  <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-[#0a0a0b] rounded-full shadow-lg" />
+                </div>
+                <div className="flex flex-col items-start">
+                  <span className="text-xs font-black text-white max-w-[80px] truncate leading-tight">
+                    {(profile?.full_name || profile?.email?.split('@')[0] || 'Explorer').toUpperCase()}
+                  </span>
+                  <span className="text-[9px] text-slate-500 font-bold uppercase tracking-tighter leading-tight">PREDICTOR</span>
+                </div>
               </button>
 
               {/* Dropdown Menu */}
-              <div className="absolute right-0 mt-2 w-48 bg-slate-800 border border-slate-700 rounded-lg shadow-xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
-                <Link
-                  href="/profile"
-                  className="block px-4 py-3 text-sm text-slate-300 hover:bg-slate-700 hover:text-white transition"
-                >
-                  <div className="flex items-center gap-2">
-                    <User className="w-4 h-4" />
-                    Profile
-                  </div>
-                </Link>
-                <button
-                  onClick={handleSignOut}
-                  className="w-full text-left px-4 py-3 text-sm text-red-400 hover:bg-slate-700 transition flex items-center gap-2"
-                >
-                  <LogOut className="w-4 h-4" />
-                  Sign Out
-                </button>
+              <div className="absolute right-0 mt-3 w-56 bg-[#121214]/95 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-50 overflow-hidden">
+                <div className="p-2 space-y-1">
+                  <Link
+                    href="/profile"
+                    className="flex items-center gap-3 px-4 py-3 text-sm font-bold text-slate-300 hover:text-white hover:bg-white/5 rounded-xl transition"
+                  >
+                    <User className="w-4 h-4 text-purple-400" />
+                    My Account
+                  </Link>
+                  <div className="h-px bg-white/5 mx-2" />
+                  <button
+                    onClick={handleSignOut}
+                    className="w-full flex items-center gap-3 px-4 py-3 text-sm font-bold text-red-400/80 hover:text-red-400 hover:bg-red-400/5 rounded-xl transition"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    Disconnect
+                  </button>
+                </div>
               </div>
             </div>
           </div>

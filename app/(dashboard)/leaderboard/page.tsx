@@ -1,10 +1,21 @@
 import { createServerSupabaseClient } from '@/lib/supabase/server'
-import { LeaderboardEntry, Profile } from '@/types'
+import { Profile } from '@/types'
 import Navbar from '@/components/Navbar'
 import { redirect } from 'next/navigation'
-import { Trophy, Medal, Award, TrendingUp } from 'lucide-react'
+import { Trophy, Medal, Award, TrendingUp, Users, Target } from 'lucide-react'
+import { maskEmail, maskName } from '@/lib/utils'
 
 export const dynamic = 'force-dynamic'
+
+interface AggregatedUser {
+  id: string
+  full_name: string | null
+  email: string
+  avatar_url: string | null
+  total_trades: number
+  total_winnings: number
+  rank: number
+}
 
 export default async function LeaderboardPage() {
   const supabase = await createServerSupabaseClient()
@@ -17,229 +28,254 @@ export default async function LeaderboardPage() {
     redirect('/login')
   }
 
+  // Fetch current user profile for Navbar
   const { data: profile } = await supabase
     .from('profiles')
     .select('*')
     .eq('id', user.id)
     .single()
 
-  // Fetch leaderboard
-  const { data: leaderboard } = await supabase
-    .from('leaderboard')
-    .select('*')
-    .limit(100)
+  // 1. Fetch all profiles
+  const { data: allProfiles } = await supabase
+    .from('profiles')
+    .select('id, full_name, email, avatar_url, total_trades')
 
-  const getRankIcon = (rank: number) => {
+  // 2. Fetch all completed payout transactions
+  const { data: payoutTransactions } = await supabase
+    .from('transactions')
+    .select('user_id, amount')
+    .eq('type', 'payout')
+    .eq('status', 'completed')
+
+  // 3. Aggregate data
+  const winningsMap = new Map<string, number>()
+  payoutTransactions?.forEach(tx => {
+    const current = winningsMap.get(tx.user_id) || 0
+    winningsMap.set(tx.user_id, current + tx.amount)
+  })
+
+  let leaderboard: AggregatedUser[] = (allProfiles || []).map(p => ({
+    id: p.id,
+    full_name: p.full_name,
+    email: p.email,
+    avatar_url: p.avatar_url,
+    total_trades: p.total_trades || 0,
+    total_winnings: winningsMap.get(p.id) || 0,
+    rank: 0
+  }))
+
+  // Sort and assign rank
+  leaderboard.sort((a, b) => b.total_winnings - a.total_winnings)
+  leaderboard = leaderboard.map((entry, index) => ({
+    ...entry,
+    rank: index + 1
+  }))
+
+  const getRankColor = (rank: number) => {
     switch (rank) {
-      case 1:
-        return <Trophy className="w-6 h-6 text-white" />
-      case 2:
-        return <Medal className="w-6 h-6 text-white" />
-      case 3:
-        return <Award className="w-6 h-6 text-white" />
-      default:
-        return null
+      case 1: return 'text-yellow-400'
+      case 2: return 'text-slate-300'
+      case 3: return 'text-amber-600'
+      default: return 'text-slate-500'
     }
   }
 
   const getRankBadge = (rank: number) => {
     switch (rank) {
-      case 1:
-        return 'bg-black text-white'
-      case 2:
-        return 'bg-black text-white'
-      case 3:
-        return 'bg-black text-white'
-      default:
-        return 'bg-black text-white'
+      case 1: return 'from-yellow-400/20 to-yellow-600/20 border-yellow-500/50'
+      case 2: return 'from-slate-300/20 to-slate-500/20 border-slate-400/50'
+      case 3: return 'from-amber-600/20 to-amber-800/20 border-amber-700/50'
+      default: return 'from-slate-800/20 to-slate-900/20 border-slate-700/50'
     }
   }
 
   return (
-    <div className="min-h-screen bg-black">
+    <div className="min-h-screen bg-[#0a0a0b] text-white selection:bg-purple-500/30">
       <Navbar profile={profile} />
 
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
-        <div className="mb-8 text-center">
-          <div className="flex justify-center mb-4">
-            <div className="w-16 h-16 bg-black rounded-2xl flex items-center justify-center">
-              <Trophy className="w-8 h-8 text-white" />
-            </div>
+      <main className="max-w-4xl mx-auto px-4 pt-12 pb-24">
+        {/* Header Section */}
+        <div className="text-center mb-16 relative">
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-purple-600/10 blur-[120px] rounded-full -z-10" />
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 text-purple-400 text-sm font-medium mb-6 backdrop-blur-sm">
+            <Trophy className="w-4 h-4" />
+            <span>Wall of Fame</span>
           </div>
-          <h1 className="text-4xl font-bold text-white mb-2">Leaderboard</h1>
-          <p className="text-slate-400 text-lg">
-            Top traders ranked by total winnings
+          <h1 className="text-5xl font-black tracking-tight mb-4 bg-gradient-to-b from-white to-slate-500 bg-clip-text text-transparent">
+            Top Predictors
+          </h1>
+          <p className="text-slate-400 text-lg max-w-md mx-auto leading-relaxed">
+            Unleashing the best traders in the Nigerian market ecosystem.
           </p>
         </div>
 
-        {/* Top 3 Podium */}
-        {leaderboard && leaderboard.length >= 3 && (
-          <div className="grid grid-cols-3 gap-4 mb-8">
-            {/* 2nd Place */}
-            <div className="flex flex-col items-center pt-8">
-              <div className="relative">
-                {leaderboard[1].avatar_url ? (
-                  <img
-                    src={leaderboard[1].avatar_url}
-                    alt={leaderboard[1].full_name || 'User'}
-                    className="w-20 h-20 rounded-full border-4 border-slate-400 shadow-lg"
-                  />
-                ) : (
-                  <div className="w-20 h-20 rounded-full border-4 border-slate-400 bg-slate-700 flex items-center justify-center text-2xl font-bold text-white shadow-lg">
-                    {leaderboard[1].email?.charAt(0).toUpperCase()}
+        {/* Podium Section - Redesigned for Mobile & Web */}
+        {leaderboard.length >= 3 && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16 items-end">
+            {/* Rank 2 */}
+            <div className="order-2 md:order-1 group">
+              <div className="relative p-6 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-xl hover:bg-white/10 transition-all duration-500 text-center">
+                <div className="absolute -top-6 left-1/2 -translate-x-1/2 w-12 h-12 rounded-2xl bg-[#0a0a0b] border border-white/10 flex items-center justify-center shadow-2xl">
+                  <Medal className="w-6 h-6 text-slate-300" />
+                </div>
+                <div className="mb-4 flex justify-center">
+                  <div className="w-20 h-20 rounded-full border-2 border-slate-400/30 p-1 group-hover:scale-105 transition-transform duration-500">
+                    {leaderboard[1].avatar_url ? (
+                      <img src={leaderboard[1].avatar_url} className="w-full h-full rounded-full object-cover" alt="User" />
+                    ) : (
+                      <div className="w-full h-full rounded-full bg-gradient-to-br from-slate-700 to-slate-900 flex items-center justify-center text-2xl font-bold">
+                        {leaderboard[1].email[0].toUpperCase()}
+                      </div>
+                    )}
                   </div>
-                )}
-                <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-slate-400 text-white rounded-full w-8 h-8 flex items-center justify-center font-bold shadow-lg">
-                  2
+                </div>
+                <h3 className="font-bold text-lg mb-1 truncate">
+                  {leaderboard[1].id === user.id
+                    ? (leaderboard[1].full_name || leaderboard[1].email.split('@')[0])
+                    : (maskName(leaderboard[1].full_name) || maskEmail(leaderboard[1].email))}
+                </h3>
+                <p className="text-green-400 font-mono font-bold text-xl">${leaderboard[1].total_winnings.toLocaleString()}</p>
+                <div className="mt-4 pt-4 border-t border-white/5 flex items-center justify-between text-xs text-slate-500 font-medium">
+                  <span className="flex items-center gap-1"><Users className="w-3 h-3" /> {leaderboard[1].total_trades} trades</span>
+                  <span className="px-2 py-1 rounded-lg bg-slate-400/10 text-slate-400">RANK 2</span>
                 </div>
               </div>
-              <div className="text-center mt-3">
-                <div className="text-white font-semibold truncate max-w-[120px]">
-                  {leaderboard[1].full_name || leaderboard[1].email?.split('@')[0]}
-                </div>
-                <div className="text-green-400 font-bold text-lg">
-                  ${leaderboard[1].total_winnings.toLocaleString()}
-                </div>
-              </div>
-              <div className="bg-slate-800 rounded-t-2xl h-24 w-full mt-4 border-t-4 border-slate-400"></div>
             </div>
 
-            {/* 1st Place */}
-            <div className="flex flex-col items-center">
-              <div className="relative">
-                {leaderboard[0].avatar_url ? (
-                  <img
-                    src={leaderboard[0].avatar_url}
-                    alt={leaderboard[0].full_name || 'User'}
-                    className="w-24 h-24 rounded-full border-4 border-yellow-400 shadow-xl"
-                  />
-                ) : (
-                  <div className="w-24 h-24 rounded-full border-4 border-yellow-400 bg-black flex items-center justify-center text-2xl font-bold text-white shadow-xl">
-                    {leaderboard[0].email?.charAt(0).toUpperCase()}
+            {/* Rank 1 */}
+            <div className="order-1 md:order-2 group">
+              <div className="relative p-8 rounded-[2rem] bg-gradient-to-b from-purple-500/10 to-transparent border border-purple-500/30 backdrop-blur-xl hover:from-purple-500/20 transition-all duration-500 text-center scale-105 shadow-[0_0_50px_-12px_rgba(168,85,247,0.2)]">
+                <div className="absolute -top-8 left-1/2 -translate-x-1/2 w-16 h-16 rounded-3xl bg-purple-500 border border-purple-400 flex items-center justify-center shadow-[0_0_30px_rgba(168,85,247,0.4)]">
+                  <Trophy className="w-8 h-8 text-white animate-bounce" />
+                </div>
+                <div className="mb-6 flex justify-center">
+                  <div className="w-28 h-28 rounded-full border-4 border-yellow-400/50 p-1.5 group-hover:scale-105 transition-transform duration-500">
+                    {leaderboard[0].avatar_url ? (
+                      <img src={leaderboard[0].avatar_url} className="w-full h-full rounded-full object-cover" alt="User" />
+                    ) : (
+                      <div className="w-full h-full rounded-full bg-gradient-to-br from-yellow-400/20 to-yellow-600/50 flex items-center justify-center text-3xl font-bold">
+                        {leaderboard[0].email[0].toUpperCase()}
+                      </div>
+                    )}
                   </div>
-                )}
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                  <Trophy className="w-8 h-8 text-white drop-shadow-lg" />
                 </div>
-                <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-black text-slate-900 rounded-full w-10 h-10 flex items-center justify-center font-bold shadow-lg text-lg">
-                  1
-                </div>
-              </div>
-              <div className="text-center mt-3">
-                <div className="text-white font-bold truncate max-w-[120px]">
-                  {leaderboard[0].full_name || leaderboard[0].email?.split('@')[0]}
-                </div>
-                <div className="text-yellow-400 font-bold text-xl">
+                <h3 className="font-black text-2xl mb-2 truncate bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">
+                  {leaderboard[0].id === user.id
+                    ? (leaderboard[0].full_name || leaderboard[0].email.split('@')[0])
+                    : (maskName(leaderboard[0].full_name) || maskEmail(leaderboard[0].email))}
+                </h3>
+                <p className="text-yellow-400 font-mono font-black text-3xl drop-shadow-[0_0_15px_rgba(250,204,21,0.3)]">
                   ${leaderboard[0].total_winnings.toLocaleString()}
+                </p>
+                <div className="mt-6 pt-6 border-t border-white/10 flex items-center justify-between text-xs text-slate-400 font-bold uppercase tracking-widest">
+                  <span className="flex items-center gap-1.5"><Target className="w-4 h-4 text-purple-400" /> {leaderboard[0].total_trades} Predicts</span>
+                  <span className="px-3 py-1 rounded-full bg-yellow-400/10 text-yellow-400 border border-yellow-400/20">KING</span>
                 </div>
               </div>
-              <div className="bg-black rounded-t-2xl h-32 w-full mt-4"></div>
             </div>
 
-            {/* 3rd Place */}
-            <div className="flex flex-col items-center pt-12">
-              <div className="relative">
-                {leaderboard[2].avatar_url ? (
-                  <img
-                    src={leaderboard[2].avatar_url}
-                    alt={leaderboard[2].full_name || 'User'}
-                    className="w-18 h-18 rounded-full border-4 border-orange-400 shadow-lg"
-                  />
-                ) : (
-                  <div className="w-18 h-18 rounded-full border-4 border-orange-400 bg-black flex items-center justify-center text-xl font-bold text-white shadow-lg">
-                    {leaderboard[2].email?.charAt(0).toUpperCase()}
+            {/* Rank 3 */}
+            <div className="order-3 md:order-3 group">
+              <div className="relative p-6 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-xl hover:bg-white/10 transition-all duration-500 text-center">
+                <div className="absolute -top-6 left-1/2 -translate-x-1/2 w-12 h-12 rounded-2xl bg-[#0a0a0b] border border-white/10 flex items-center justify-center shadow-2xl">
+                  <Award className="w-6 h-6 text-amber-600" />
+                </div>
+                <div className="mb-4 flex justify-center">
+                  <div className="w-20 h-20 rounded-full border-2 border-amber-800/30 p-1 group-hover:scale-105 transition-transform duration-500">
+                    {leaderboard[2].avatar_url ? (
+                      <img src={leaderboard[2].avatar_url} className="w-full h-full rounded-full object-cover" alt="User" />
+                    ) : (
+                      <div className="w-full h-full rounded-full bg-gradient-to-br from-amber-700 to-amber-900 flex items-center justify-center text-2xl font-bold">
+                        {leaderboard[2].email[0].toUpperCase()}
+                      </div>
+                    )}
                   </div>
-                )}
-                <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-black text-white rounded-full w-8 h-8 flex items-center justify-center font-bold shadow-lg">
-                  3
+                </div>
+                <h3 className="font-bold text-lg mb-1 truncate">
+                  {leaderboard[2].id === user.id
+                    ? (leaderboard[2].full_name || leaderboard[2].email.split('@')[0])
+                    : (maskName(leaderboard[2].full_name) || maskEmail(leaderboard[2].email))}
+                </h3>
+                <p className="text-green-400 font-mono font-bold text-xl">${leaderboard[2].total_winnings.toLocaleString()}</p>
+                <div className="mt-4 pt-4 border-t border-white/5 flex items-center justify-between text-xs text-slate-500 font-medium">
+                  <span className="flex items-center gap-1"><Users className="w-3 h-3" /> {leaderboard[2].total_trades} trades</span>
+                  <span className="px-2 py-1 rounded-lg bg-amber-600/10 text-amber-600">RANK 3</span>
                 </div>
               </div>
-              <div className="text-center mt-3">
-                <div className="text-white font-semibold truncate max-w-[120px]">
-                  {leaderboard[2].full_name || leaderboard[2].email?.split('@')[0]}
-                </div>
-                <div className="text-green-400 font-bold text-lg">
-                  ${leaderboard[2].total_winnings.toLocaleString()}
-                </div>
-              </div>
-              <div className="bg-slate-800 rounded-t-2xl h-20 w-full mt-4 border-t-4 border-orange-400"></div>
             </div>
           </div>
         )}
 
-        {/* Full Leaderboard */}
-        <div className="bg-[rgba(20,23,25,0.4)] backdrop-blur-lg rounded-2xl border border-slate-800 overflow-hidden">
-          <div className="p-6 border-b border-slate-800">
-            <h2 className="text-xl font-bold text-white">All Traders</h2>
+        {/* List Section */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between px-6 mb-4 text-slate-500 text-xs font-bold uppercase tracking-widest">
+            <div className="flex items-center gap-6">
+              <span className="w-8">Pos</span>
+              <span>Predictor</span>
+            </div>
+            <span>Winnings</span>
           </div>
 
-          <div className="divide-y divide-slate-800">
-            {leaderboard && leaderboard.length > 0 ? (
-              leaderboard.map((entry) => (
-                <div
-                  key={entry.id}
-                  className={`p-4 hover:bg-slate-800/50 transition ${entry.id === user.id ? 'bg-black' : ''
-                    }`}
-                >
-                  <div className="flex items-center gap-4">
-                    {/* Rank */}
-                    <div
-                      className={`w-12 h-12 rounded-xl ${getRankBadge(
-                        entry.rank
-                      )} flex items-center justify-center font-bold text-lg flex-shrink-0`}
-                    >
-                      {getRankIcon(entry.rank) || entry.rank}
-                    </div>
+          {(leaderboard || []).map((entry) => (
+            <div
+              key={entry.id}
+              className={`group relative overflow-hidden rounded-2xl border transition-all duration-300 ${entry.id === user.id
+                ? 'bg-purple-600/10 border-purple-500/50 ring-1 ring-purple-500/20'
+                : 'bg-white/[0.02] border-white/5 hover:border-white/10 hover:bg-white/[0.04]'
+                }`}
+            >
+              <div className="flex items-center justify-between p-4">
+                <div className="flex items-center gap-4">
+                  {/* Rank Badge */}
+                  <div className={`w-10 h-10 rounded-xl border flex items-center justify-center font-black bg-gradient-to-br ${getRankBadge(entry.rank)}`}>
+                    <span className={getRankColor(entry.rank)}>{entry.rank}</span>
+                  </div>
 
-                    {/* Avatar */}
-                    <div className="flex-shrink-0">
+                  {/* Profile Info */}
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-slate-800 to-slate-900 border border-white/10 flex items-center justify-center overflow-hidden">
                       {entry.avatar_url ? (
-                        <img
-                          src={entry.avatar_url}
-                          alt={entry.full_name || 'User'}
-                          className="w-12 h-12 rounded-full"
-                        />
+                        <img src={entry.avatar_url} className="w-full h-full object-cover" alt="User" />
                       ) : (
-                        <div className="w-12 h-12 rounded-full bg-black flex items-center justify-center text-white font-bold">
-                          {entry.email?.charAt(0).toUpperCase()}
-                        </div>
+                        <span className="text-sm font-bold">{entry.email[0].toUpperCase()}</span>
                       )}
                     </div>
-
-                    {/* Info */}
-                    <div className="flex-1 min-w-0">
+                    <div className="flex flex-col">
                       <div className="flex items-center gap-2">
-                        <div className="text-white font-semibold truncate">
-                          {entry.full_name || entry.email?.split('@')[0]}
-                        </div>
+                        <span className="text-sm font-bold text-white group-hover:text-purple-400 transition-colors">
+                          {entry.id === user.id
+                            ? (entry.full_name || entry.email.split('@')[0])
+                            : (maskName(entry.full_name) || maskEmail(entry.email))}
+                        </span>
                         {entry.id === user.id && (
-                          <span className="px-2 py-0.5 bg-purple-500/20 text-purple-400 text-xs rounded">
-                            You
-                          </span>
+                          <span className="px-1.5 py-0.5 rounded-md bg-purple-500/20 text-purple-400 text-[10px] font-black uppercase">YOU</span>
                         )}
                       </div>
-                      <div className="text-sm text-slate-400">
-                        {entry.total_trades} trades
-                      </div>
-                    </div>
-
-                    {/* Winnings */}
-                    <div className="text-right flex-shrink-0">
-                      <div className="text-green-400 font-bold text-lg">
-                        ${entry.total_winnings.toLocaleString()}
-                      </div>
-                      <div className="text-xs text-slate-500">Total Winnings</div>
+                      <span className="text-[10px] text-slate-500 font-medium uppercase tracking-tighter">{entry.total_trades} Successful Trades</span>
                     </div>
                   </div>
                 </div>
-              ))
-            ) : (
-              <div className="p-8 text-center text-slate-500">
-                No traders yet. Be the first to start trading!
+
+                {/* Amount */}
+                <div className="text-right">
+                  <div className="text-lg font-mono font-black text-white group-hover:text-green-400 transition-colors">
+                    ${entry.total_winnings.toLocaleString()}
+                  </div>
+                  <div className="text-[9px] text-slate-500 font-bold uppercase tracking-wider">Net Payout</div>
+                </div>
               </div>
-            )}
-          </div>
+            </div>
+          ))}
+
+          {(!leaderboard || leaderboard.length === 0) && (
+            <div className="py-20 text-center rounded-[2rem] border border-dashed border-white/10">
+              <div className="w-20 h-20 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-4">
+                <TrendingUp className="w-10 h-10 text-slate-700" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-400">No trading activity yet</h3>
+              <p className="text-slate-600 text-sm">Join a market to see your name on the board!</p>
+            </div>
+          )}
         </div>
       </main>
     </div>

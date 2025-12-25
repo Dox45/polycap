@@ -19,6 +19,7 @@ export async function POST(request: NextRequest) {
     const {
       title,
       description,
+      school,
       category,
       end_date,
       resolution_criteria,
@@ -39,6 +40,12 @@ export async function POST(request: NextRequest) {
     if (!description || description.length < 20) {
       return NextResponse.json(
         { error: 'Description must be at least 20 characters' },
+        { status: 400 }
+      )
+    }
+    if (!school || school.length > 10) {
+      return NextResponse.json(
+        { error: 'School must not be greater than 10 characters' },
         { status: 400 }
       )
     }
@@ -125,6 +132,7 @@ export async function POST(request: NextRequest) {
       .insert({
         title,
         description,
+        school,
         category,
         end_date,
         created_by: user.id,

@@ -132,73 +132,81 @@ export default function MarketsList({ markets }: MarketsListProps) {
   const isExpired = (endDate: string) => new Date(endDate) < new Date()
 
   return (
-    <div className="bg-[rgba(20,23,25,0.4)] backdrop-blur-lg rounded-2xl border border-slate-800 overflow-hidden">
-      <div className="p-6 border-b border-slate-800">
-        <h2 className="text-xl font-bold text-white">All Markets</h2>
-        <p className="text-sm text-slate-400 mt-1">Manage and monitor all prediction markets</p>
+    <div className="bg-[#0a0a0b]/40 backdrop-blur-xl rounded-[2.5rem] border border-white/5 overflow-hidden shadow-[0_0_50px_-12px_rgba(0,0,0,0.5)]">
+      <div className="p-8 border-b border-white/5 bg-white/[0.02]">
+        <h2 className="text-2xl font-black text-white tracking-tight">Market Manifest</h2>
+        <p className="text-sm text-slate-500 mt-1 font-medium">Institutional-grade prediction monitoring</p>
       </div>
 
-      <div className="divide-y divide-slate-800">
+      <div className="p-4 space-y-3">
         {markets.length === 0 ? (
-          <div className="p-8 text-center text-slate-500">
-            No markets created yet. Create your first market above!
+          <div className="py-20 text-center rounded-[2rem] border border-dashed border-white/5">
+            <div className="w-16 h-16 bg-white/[0.02] rounded-full flex items-center justify-center mx-auto mb-4">
+              <TrendingUp className="w-8 h-8 text-slate-700" />
+            </div>
+            <h3 className="text-lg font-bold text-slate-400">The manifest is empty</h3>
+            <p className="text-slate-600 text-sm">Initiate a market to see activity here.</p>
           </div>
         ) : (
           markets.map((market) => (
-            <div key={market.id} className="p-6 hover:bg-slate-800/50 transition">
-              <div className="flex items-start justify-between gap-4">
+            <div
+              key={market.id}
+              className="group relative overflow-hidden rounded-3xl border border-white/[0.03] bg-white/[0.01] hover:bg-white/[0.03] hover:border-white/10 transition-all duration-300"
+            >
+              <div className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-2 flex-wrap">
-                    <span className={`px-2 py-1 rounded text-xs font-semibold ${getCategoryColor(market.category)}`}>
+                  <div className="flex items-center gap-2 mb-3 flex-wrap">
+                    <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border ${getCategoryColor(market.category).replace('bg-', 'bg-opacity-20 ')} border-current`}>
                       {market.category}
                     </span>
-                    <span className={`px-2 py-1 rounded text-xs font-semibold border ${getStatusColor(market.status)}`}>
+                    <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border border-blue-500/30 text-blue-400 bg-blue-500/10">
+                      {market.school}
+                    </span>
+                    <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border ${getStatusColor(market.status)}`}>
                       {market.status.toUpperCase()}
                     </span>
+
                     {market.status === 'resolved' && market.resolution && (
                       <span
-                        className={`px-2 py-1 rounded text-xs font-semibold ${market.resolution === 'yes'
-                          ? 'bg-green-500/20 text-green-400'
+                        className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${market.resolution === 'yes'
+                          ? 'bg-green-500/10 text-green-400 border border-green-500/20'
                           : market.resolution === 'no'
-                            ? 'bg-red-500/20 text-red-400'
-                            : 'bg-slate-500/20 text-slate-400'
+                            ? 'bg-red-500/10 text-red-400 border border-red-500/20'
+                            : 'bg-slate-500/10 text-slate-400 border border-slate-500/20'
                           }`}
                       >
-                        Resolved: {market.resolution.toUpperCase()}
+                        Result: {market.resolution.toUpperCase()}
                       </span>
                     )}
+
                     {isExpired(market.end_date) && market.status === 'active' && (
-                      <span className="px-2 py-1 rounded text-xs font-semibold bg-orange-500/20 text-orange-400 border border-orange-500/30">
-                        EXPIRED - NEEDS RESOLUTION
+                      <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest bg-orange-500/10 text-orange-400 border border-orange-500/30 animate-pulse">
+                        AWAITING RESOLUTION
                       </span>
                     )}
                   </div>
 
-                  <h3 className="text-white font-semibold mb-2 line-clamp-1">{market.title}</h3>
+                  <h3 className="text-lg font-black text-white group-hover:text-purple-400 transition-colors mb-1 truncate">{market.title}</h3>
 
-                  {market.description && (
-                    <p className="text-slate-400 text-sm mb-3 line-clamp-2">{market.description}</p>
-                  )}
-
-                  <div className="flex flex-wrap gap-4 text-sm">
-                    <div className="flex items-center gap-2 text-slate-400">
-                      <DollarSign className="w-4 h-4" />
-                      <span>Stake per participant: ${market.price.toFixed(2)}</span>
+                  <div className="flex flex-wrap gap-4 text-[11px] font-bold uppercase tracking-wider">
+                    <div className="flex items-center gap-2 text-slate-500">
+                      <DollarSign className="w-3.5 h-3.5 text-purple-500/50" />
+                      <span>Stake: <span className="text-white font-mono">${market.price.toFixed(2)}</span></span>
                     </div>
-                    <div className="text-slate-400">
-                      {isExpired(market.end_date) ? 'Ended' : 'Ends'}: {format(new Date(market.end_date), 'MMM dd, yyyy')}
+                    <div className="text-slate-500">
+                      {isExpired(market.end_date) ? 'Ended' : 'Ends'}: <span className="text-slate-300">{format(new Date(market.end_date), 'MMM dd, yyyy')}</span>
                     </div>
                   </div>
 
                   {/* Resolution Controls */}
                   {market.status !== 'resolved' && (isExpired(market.end_date) || market.status === 'closed') && (
-                    <div className="mt-4 pt-4 border-t border-slate-700">
-                      <div className="text-xs text-slate-400 mb-2">Resolve Market:</div>
+                    <div className="mt-5 p-4 rounded-2xl bg-black/40 border border-white/5">
+                      <div className="text-[10px] font-black text-slate-500 mb-3 uppercase tracking-widest">Resolution Authority</div>
                       <div className="flex gap-2">
                         <button
                           onClick={() => handleResolve(market.id, 'yes')}
                           disabled={resolving === market.id}
-                          className="flex-1 bg-green-500/20 hover:bg-green-500/30 border border-green-500/30 text-green-400 px-3 py-2 rounded-lg transition text-sm font-medium flex items-center justify-center gap-1 disabled:opacity-50"
+                          className="flex-1 bg-green-500/10 hover:bg-green-500/20 border border-green-500/20 text-green-400 px-4 py-2.5 rounded-xl transition-all text-[11px] font-black uppercase tracking-widest flex items-center justify-center gap-2 disabled:opacity-50"
                         >
                           <CheckCircle className="w-4 h-4" />
                           YES
@@ -206,7 +214,7 @@ export default function MarketsList({ markets }: MarketsListProps) {
                         <button
                           onClick={() => handleResolve(market.id, 'no')}
                           disabled={resolving === market.id}
-                          className="flex-1 bg-red-500/20 hover:bg-red-500/30 border border-red-500/30 text-red-400 px-3 py-2 rounded-lg transition text-sm font-medium flex items-center justify-center gap-1 disabled:opacity-50"
+                          className="flex-1 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-red-400 px-4 py-2.5 rounded-xl transition-all text-[11px] font-black uppercase tracking-widest flex items-center justify-center gap-2 disabled:opacity-50"
                         >
                           <XCircle className="w-4 h-4" />
                           NO
@@ -214,31 +222,35 @@ export default function MarketsList({ markets }: MarketsListProps) {
                         <button
                           onClick={() => handleResolve(market.id, 'invalid')}
                           disabled={resolving === market.id}
-                          className="flex-1 bg-slate-600/20 hover:bg-slate-600/30 border border-slate-600/30 text-slate-400 px-3 py-2 rounded-lg transition text-sm font-medium flex items-center justify-center gap-1 disabled:opacity-50"
+                          className="flex-1 bg-slate-500/10 hover:bg-slate-500/20 border border-white/10 text-slate-400 px-4 py-2.5 rounded-xl transition-all text-[11px] font-black uppercase tracking-widest flex items-center justify-center gap-2 disabled:opacity-50"
                         >
                           <AlertCircle className="w-4 h-4" />
-                          INVALID
+                          VOID
                         </button>
                       </div>
                       {resolving === market.id && (
-                        <div className="text-xs text-purple-400 mt-2 text-center">Processing payouts...</div>
+                        <div className="mt-3 flex items-center justify-center gap-2 text-[10px] font-black text-purple-400 uppercase tracking-widest">
+                          <div className="w-3 h-3 border-2 border-purple-400 border-t-transparent rounded-full animate-spin" />
+                          Processing Returns...
+                        </div>
                       )}
                     </div>
                   )}
 
                   {market.status === 'resolved' && market.resolved_at && (
-                    <div className="mt-3 text-xs text-slate-500">
-                      Resolved on {format(new Date(market.resolved_at), 'MMM dd, yyyy HH:mm')}
+                    <div className="mt-4 text-[10px] font-bold text-slate-600 uppercase tracking-widest flex items-center gap-2">
+                      <div className="w-1.5 h-1.5 rounded-full bg-slate-800" />
+                      Finalized {format(new Date(market.resolved_at), 'MMM dd, yyyy HH:mm')}
                     </div>
                   )}
                 </div>
 
                 <Link
                   href={`/market/${market.id}`}
-                  className="flex-shrink-0 bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/30 text-purple-400 px-4 py-2 rounded-xl transition flex items-center gap-2 text-sm font-medium"
+                  className="group/btn flex-shrink-0 bg-white/[0.03] hover:bg-white/[0.08] border border-white/5 hover:border-white/10 text-white px-6 py-3 rounded-2xl transition-all flex items-center gap-2 text-sm font-black uppercase tracking-widest"
                 >
-                  <span>View</span>
-                  <ExternalLink className="w-4 h-4" />
+                  <span>Analyze</span>
+                  <ExternalLink className="w-4 h-4 text-purple-500 group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
                 </Link>
               </div>
             </div>

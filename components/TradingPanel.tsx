@@ -63,62 +63,69 @@ export default function TradingPanel({ market, userBalance, userId }: TradingPan
   }
 
   return (
-    <div className="bg-[rgba(20,23,25,0.4)] backdrop-blur-lg rounded-2xl p-6 border border-slate-800">
-      <h2 className="text-xl font-bold text-white mb-6">Make your prediction</h2>
+    <div className="bg-[#0a0a0b]/60 backdrop-blur-2xl rounded-[2.5rem] p-8 border border-white/5 shadow-2xl">
+      <h2 className="text-2xl font-black text-white mb-8 tracking-tight">Executive Terminal</h2>
 
       {/* Market Status Warning */}
       {!canTrade && (
-        <div className="mb-6 p-4 bg-orange-500/10 border border-orange-500/30 rounded-xl">
-          <div className="flex items-center gap-2">
+        <div className="mb-8 p-5 bg-orange-500/10 border border-orange-500/20 rounded-[2rem] backdrop-blur-md">
+          <div className="flex items-center gap-3">
             <AlertCircle className="w-5 h-5 text-orange-400" />
-            <p className="text-sm text-orange-400 font-semibold">
+            <p className="text-sm text-orange-400 font-bold uppercase tracking-tight">
               {isMarketResolved
-                ? `Market Resolved: ${market.resolution?.toUpperCase()}`
+                ? `Resolution Event: ${market.resolution?.toUpperCase()}`
                 : isMarketExpired
-                  ? 'This market has ended. Trading is now closed.'
-                  : 'Trading is currently unavailable.'}
+                  ? 'Market Lifecycle Complete'
+                  : 'Trading Temporarily Suspended'}
             </p>
           </div>
         </div>
       )}
 
       {/* Outcome Selection */}
-      <div className="grid grid-cols-2 gap-3 mb-6">
+      <div className="grid grid-cols-2 gap-4 mb-8">
         <button
           onClick={() => setSelectedOutcome('yes')}
           disabled={!canTrade}
-          className={`p-4 rounded-xl border-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed ${selectedOutcome === 'yes'
-            ? 'bg-purple-500/20 border-purple-500 shadow-lg shadow-purple-500/20'
-            : 'bg-slate-800/50 border-slate-700 hover:border-slate-600'
+          className={`group relative p-6 rounded-[2rem] border-2 transition-all duration-500 disabled:opacity-30 disabled:cursor-not-allowed overflow-hidden ${selectedOutcome === 'yes'
+            ? 'bg-purple-600/20 border-purple-500 shadow-[0_0_30px_rgba(168,85,247,0.2)]'
+            : 'bg-white/[0.02] border-white/5 hover:border-white/10'
             }`}
         >
-          <div className="text-center">
-            <div className="text-sm font-medium text-purple-400 mb-1">Yes</div>
-            <div className="text-2xl font-bold text-white">${market.price.toFixed(2)}</div>
-
+          <div className="relative z-10 text-center">
+            <div className={`text-[10px] font-black uppercase tracking-[0.2em] mb-2 transition-colors duration-500 ${selectedOutcome === 'yes' ? 'text-purple-400' : 'text-slate-500'}`}>Yes</div>
+            <div className="text-3xl font-mono font-black text-white tracking-tighter">${market.price.toFixed(2)}</div>
           </div>
+          {selectedOutcome === 'yes' && (
+            <div className="absolute inset-x-0 bottom-0 h-1 bg-purple-500 shadow-[0_0_15px_rgba(168,85,247,0.8)]" />
+          )}
         </button>
 
         <button
           onClick={() => setSelectedOutcome('no')}
           disabled={!canTrade}
-          className={`p-4 rounded-xl border-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed ${selectedOutcome === 'no'
-            ? 'bg-red-500/20 border-red-500 shadow-lg shadow-red-500/20'
-            : 'bg-slate-800/50 border-slate-700 hover:border-slate-600'
+          className={`group relative p-6 rounded-[2rem] border-2 transition-all duration-500 disabled:opacity-30 disabled:cursor-not-allowed overflow-hidden ${selectedOutcome === 'no'
+            ? 'bg-red-600/20 border-red-500 shadow-[0_0_30px_rgba(239,68,68,0.2)]'
+            : 'bg-white/[0.02] border-white/5 hover:border-white/10'
             }`}
         >
-          <div className="text-center">
-            <div className="text-sm font-medium text-red-400 mb-1">No</div>
-            <div className="text-2xl font-bold text-white">${market.price.toFixed(2)}</div>
-
+          <div className="relative z-10 text-center">
+            <div className={`text-[10px] font-black uppercase tracking-[0.2em] mb-2 transition-colors duration-500 ${selectedOutcome === 'no' ? 'text-red-400' : 'text-slate-500'}`}>No</div>
+            <div className="text-3xl font-mono font-black text-white tracking-tighter">${market.price.toFixed(2)}</div>
           </div>
+          {selectedOutcome === 'no' && (
+            <div className="absolute inset-x-0 bottom-0 h-1 bg-red-500 shadow-[0_0_15px_rgba(239,68,68,0.8)]" />
+          )}
         </button>
       </div>
 
       {/* User Balance */}
-      <div className="mb-6 text-sm text-slate-400 flex items-center gap-1">
-        <Wallet className="w-4 h-4" />
-        Balance: ${userBalance.toFixed(2)}
+      <div className="mb-8 px-6 py-4 rounded-2xl bg-white/[0.03] border border-white/5 flex items-center justify-between">
+        <div className="flex items-center gap-2 text-slate-500">
+          <Wallet className="w-4 h-4" />
+          <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">Available</span>
+        </div>
+        <div className="text-sm font-mono font-bold text-white">${userBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
       </div>
 
 
@@ -126,14 +133,26 @@ export default function TradingPanel({ market, userBalance, userId }: TradingPan
       <button
         onClick={handleTrade}
         disabled={loading || !canTrade}
-        className="w-full py-4 rounded-xl font-semibold bg-black border border-purple text-white shadow-lg shadow-black/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+        className="group relative w-full py-5 rounded-2xl font-black text-white uppercase tracking-[0.2em] transition-all duration-500 disabled:opacity-30 disabled:cursor-not-allowed overflow-hidden shadow-2xl"
       >
-        {loading ? 'Processing...' : `Buy ${selectedOutcome.toUpperCase()} for $${market.price.toFixed(2)}`}
+        <div className="absolute inset-0 bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-600 bg-[length:200%_auto] animate-gradient-slow group-hover:bg-[length:100%_auto]" />
+        <span className="relative z-10 flex items-center justify-center gap-2">
+          {loading ? (
+            <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+          ) : (
+            <>
+              <TrendingUp className="w-5 h-5" />
+              Execute Order
+            </>
+          )}
+        </span>
       </button>
 
       {/* Info */}
-      <div className="mt-4 p-3 bg-slate-800/30 rounded-xl text-xs text-slate-400">
-        Prices are fixed per participant. Each correct prediction get's a share of the loosing one.
+      <div className="mt-8 p-5 rounded-2xl bg-white/[0.02] border border-white/5">
+        <div className="text-[9px] font-black text-slate-600 uppercase tracking-widest leading-relaxed">
+          Order Protocol: Assets are pooled within this market ecosystem. Correct predictions share 100% of opposing stakes minus protocol maintenance.
+        </div>
       </div>
     </div>
   )

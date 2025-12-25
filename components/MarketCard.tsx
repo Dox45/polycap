@@ -36,20 +36,34 @@ export default function MarketCard({ market }: MarketCardProps) {
     }
   }
 
+
+
   return (
-    <Link href={`/market/${market.id}`}>
-      <div className="group relative bg-slate-900 rounded-2xl p-6 border border-slate-800 hover:border-purple-500/50 transition-all duration-300 cursor-pointer hover:shadow-xl hover:shadow-purple-500/10">
+    <Link href={`/market/${market.id}`} className="block group">
+      <div className="relative h-full bg-[#0d0d0f] rounded-[2rem] p-7 border border-white/[0.05] group-hover:border-white/10 transition-all duration-500 cursor-pointer overflow-hidden">
+        {/* Glow Background (on hover) */}
+        <div
+          className={`absolute -inset-10 opacity-0 group-hover:opacity-20 transition-opacity duration-700 blur-[80px] -z-10 bg-gradient-to-br ${getCategoryColor(market.category)}`}
+        />
+
         {/* Header */}
-        <div className="flex items-start justify-between mb-4">
-          <span
-            className={`px-3 py-1 rounded-lg text-xs font-semibold border ${getCategoryBadgeColor(
-              market.category
-            )}`}
-          >
-            {market.category}
-          </span>
-          <div className="flex items-center gap-1 text-slate-400 text-xs">
-            <Clock className="w-3 h-3" />
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex gap-2">
+            <span
+              className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border ${getCategoryBadgeColor(
+                market.category
+              )}`}
+            >
+              {market.category}
+            </span>
+            <span
+              className="px-3 py-1 rounded-full bg-white/5 text-slate-400 border border-white/10 text-[10px] font-black uppercase tracking-widest"
+            >
+              {market.school}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 text-slate-500 text-[10px] font-bold uppercase tracking-wider">
+            <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
             <span>
               {formatDistanceToNow(new Date(market.end_date), {
                 addSuffix: true,
@@ -59,49 +73,48 @@ export default function MarketCard({ market }: MarketCardProps) {
         </div>
 
         {/* Title */}
-        <h3 className="text-white font-semibold text-lg mb-3 line-clamp-2 group-hover:text-purple-400 transition-colors">
+        <h3 className="text-white font-black text-xl mb-4 leading-snug group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-white group-hover:to-slate-400 transition-all duration-500">
           {market.title}
         </h3>
 
         {/* Description */}
         {market.description && (
-          <p className="text-slate-400 text-sm mb-4 line-clamp-2">
+          <p className="text-slate-500 text-sm mb-6 line-clamp-2 leading-relaxed font-medium">
             {market.description}
           </p>
         )}
 
         {/* Fixed Stake */}
-        <div className="flex items-center gap-2 mb-4 pb-4 border-b border-slate-800">
-          <DollarSign className="w-4 h-4 text-slate-500" />
-          <span className="text-xs text-slate-500">Stake per participant</span>
-          <span className="text-sm font-semibold text-white ml-auto">
+        <div className="flex items-center justify-between mb-6 p-4 rounded-2xl bg-white/[0.02] border border-white/[0.05]">
+          <div className="flex items-center gap-2">
+            <div className="p-1.5 rounded-lg bg-white/5">
+              <DollarSign className="w-3.5 h-3.5 text-slate-400" />
+            </div>
+            <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Stake</span>
+          </div>
+          <span className="text-xl font-mono font-black text-white">
             ${market.price.toFixed(2)}
           </span>
         </div>
 
         {/* Participants */}
-        <div className="grid grid-cols-2 gap-3">
-          <div className="bg-purple-800/10 border border-purple-500/30 rounded-xl p-4">
-            <div className="text-xs text-purple-300 mb-1 font-medium">Min</div>
-            <div className="text-2xl font-bold text-white">
-              {market.min_participants || 0} Traders
+        <div className="grid grid-cols-2 gap-4">
+          <div className="bg-purple-500/[0.03] border border-purple-500/10 rounded-2xl p-4 group-hover:bg-purple-500/[0.05] transition-colors">
+            <div className="text-[9px] text-purple-400/60 mb-1 font-black uppercase tracking-widest">Min Entry</div>
+            <div className="text-xl font-mono font-black text-white">
+              {market.min_participants || 0}
             </div>
           </div>
-          <div className="bg-red-800/10 border border-red-500/30 rounded-xl p-4">
-            <div className="text-xs text-red-300 mb-1 font-medium">Max</div>
-            <div className="text-2xl font-bold text-white">
-              {market.max_participants || 0} Traders
+          <div className="bg-indigo-500/[0.03] border border-indigo-500/10 rounded-2xl p-4 group-hover:bg-indigo-500/[0.05] transition-colors">
+            <div className="text-[9px] text-indigo-400/60 mb-1 font-black uppercase tracking-widest">Pool Cap</div>
+            <div className="text-xl font-mono font-black text-white">
+              {market.max_participants || 0}
             </div>
           </div>
         </div>
 
-        {/* Hover Effect Gradient */}
-        <div
-          className={`absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-2xl bg-gradient-to-br ${getCategoryColor(
-            market.category
-          )} blur-xl -z-10`}
-          style={{ filter: 'blur(40px)' }}
-        ></div>
+        {/* Bottom Bar Styling */}
+        <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-purple-500/0 to-transparent group-hover:via-purple-500/20 transition-all duration-700" />
       </div>
     </Link>
   )

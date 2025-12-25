@@ -70,6 +70,7 @@ export default function CreateMarketForm({ userId }: CreateMarketFormProps) {
   const [formData, setFormData] = useState({
     title: '',
     description: '',
+    school: '',
     category: 'School' as 'School' | 'Politics' | 'Business' | 'Entertainment',
     end_date: '',
     price: 10, // default stake amount
@@ -82,7 +83,7 @@ export default function CreateMarketForm({ userId }: CreateMarketFormProps) {
     e.preventDefault()
     setError('')
 
-    if (!formData.title || !formData.end_date || !formData.price || !formData.minParticipants) {
+    if (!formData.title || !formData.end_date || !formData.price || !formData.minParticipants || formData.school) {
       setError('Please fill in all required fields')
       return
     }
@@ -209,6 +210,24 @@ export default function CreateMarketForm({ userId }: CreateMarketFormProps) {
             />
             <p className="text-xs text-slate-500 mt-1">
               Clearly define what constitutes a "Yes" or "No" outcome
+            </p>
+          </div>
+          {/* label */}
+          <div>
+            <label className="block text-sm font-medium text-slate-300 mb-2">
+              School
+            </label>
+            <textarea
+              value={formData.school}
+              onChange={(e) =>
+                setFormData({ ...formData, school: e.target.value })
+              }
+              placeholder="Initial of the school this Wager belongs to"
+              rows={2}
+              className="w-full bg-slate-800 text-white px-4 py-3 rounded-xl border border-slate-700 focus:border-purple-500 focus:outline-none transition resize-none"
+            />
+            <p className="text-xs text-slate-500 mt-1">
+              Write the Initial of your campus
             </p>
           </div>
 

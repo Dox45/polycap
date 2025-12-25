@@ -77,39 +77,47 @@ export default function DepositModal({ userId }: DepositModalProps) {
     <>
       <button
         onClick={() => setIsOpen(true)}
-        className="w-full bg-black hover:from-blue-600 hover:to-blue-600 text-white font-semibold py-3 rounded-xl transition flex items-center justify-center gap-2"
+        className="group relative w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black py-4 rounded-2xl transition-all duration-300 shadow-[0_0_20px_-5px_rgba(37,99,235,0.4)] hover:shadow-[0_0_25px_-5px_rgba(37,99,235,0.6)] flex items-center justify-center gap-2 uppercase tracking-widest text-xs overflow-hidden"
       >
-        <Plus className="w-5 h-5" />
-        Deposit Funds
+        <div className="absolute inset-0 bg-white/10 translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
+        <Plus className="w-4 h-4 relative z-10" />
+        <span className="relative z-10">Initialize Deposit</span>
       </button>
 
       {isOpen && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 rounded-2xl border border-slate-800 max-w-md w-full max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black/90 backdrop-blur-xl z-50 flex items-center justify-center p-4">
+          <div className="bg-[#0d0d0f] rounded-[2.5rem] border border-white/10 max-w-md w-full max-h-[90vh] overflow-y-auto shadow-[0_0_100px_-20px_rgba(0,0,0,0.8)] relative">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-blue-600/5 blur-[60px] rounded-full -z-10" />
+
             {/* Header */}
-            <div className="flex items-center justify-between p-6 border-b border-slate-800">
-              <h2 className="text-xl font-bold text-white">
-                {step === 'amount' ? 'Deposit Funds' : 'Complete Payment'}
-              </h2>
+            <div className="flex items-center justify-between p-8 border-b border-white/5">
+              <div>
+                <h2 className="text-2xl font-black text-white uppercase tracking-tight">
+                  {step === 'amount' ? 'Liquidity Inbound' : 'Transaction Protocol'}
+                </h2>
+                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">
+                  {step === 'amount' ? 'Specify funding volume' : 'Awaiting confirmation'}
+                </p>
+              </div>
               <button
                 onClick={resetModal}
-                className="text-slate-400 hover:text-white transition"
+                className="p-2 rounded-xl bg-white/5 text-slate-400 hover:text-white hover:bg-white/10 transition-all"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Content */}
-            <div className="p-6">
+            <div className="p-8">
               {step === 'amount' ? (
                 <>
-                  <div className="mb-6">
-                    <label className="block text-sm font-medium text-slate-300 mb-2">
-                      Amount (USD)
+                  <div className="mb-8">
+                    <label className="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-3">
+                      Amount (USDT Equivalent)
                     </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                        <span className="text-slate-400 text-lg">$</span>
+                    <div className="relative group">
+                      <div className="absolute inset-y-0 left-0 pl-6 flex items-center pointer-events-none">
+                        <span className="text-blue-500 font-mono text-2xl font-black">$</span>
                       </div>
                       <input
                         type="number"
@@ -118,37 +126,42 @@ export default function DepositModal({ userId }: DepositModalProps) {
                         placeholder="0.00"
                         min="5"
                         step="0.01"
-                        className="w-full bg-slate-800 text-white pl-10 pr-4 py-4 rounded-xl border border-slate-700 focus:border-purple-500 focus:outline-none transition text-2xl font-semibold"
+                        className="w-full bg-white/[0.02] text-white pl-12 pr-6 py-6 rounded-3xl border border-white/5 focus:border-blue-500/50 focus:bg-white/[0.04] focus:outline-none transition-all text-3xl font-mono font-black"
                         autoFocus
                       />
                     </div>
-                    <p className="text-xs text-slate-500 mt-2">
-                      Minimum deposit: $0.1
-                    </p>
+                    <div className="flex items-center justify-between mt-3 px-1">
+                      <p className="text-[10px] font-bold text-slate-600 uppercase tracking-widest">
+                        Min: $0.10
+                      </p>
+                      <p className="text-[10px] font-bold text-slate-600 uppercase tracking-widest">
+                        Polygon Network
+                      </p>
+                    </div>
                   </div>
 
-                  <div className="bg-slate-800/50 rounded-xl p-4 mb-6">
-                    <div className="text-sm text-slate-300 mb-2">
-                      Payment Method
+                  <div className="bg-white/[0.03] border border-white/5 rounded-3xl p-6 mb-8 group hover:border-blue-500/20 transition-colors">
+                    <div className="text-[10px] font-black text-slate-500 mb-4 uppercase tracking-widest">
+                      Settlement Method
                     </div>
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-blue-500 rounded-lg flex items-center justify-center">
-                        <span className="text-white font-bold">T</span>
+                    <div className="flex items-center gap-4">
+                      <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl flex items-center justify-center shadow-lg">
+                        <span className="text-white font-black text-xl">₮</span>
                       </div>
                       <div>
-                        <div className="text-white font-semibold">
-                          USDT (Polygon Network)
+                        <div className="text-white font-black uppercase tracking-tight">
+                          USDT (PoS)
                         </div>
-                        <div className="text-xs text-slate-400">
-                          Fast & low fees
+                        <div className="text-[10px] font-bold text-blue-500/80 uppercase tracking-widest">
+                          High Availability • Low Latency
                         </div>
                       </div>
                     </div>
                   </div>
 
                   {error && (
-                    <div className="mb-4 p-3 bg-red-500/10 border border-red-500/30 rounded-xl flex items-center gap-2 text-sm text-red-400">
-                      <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                    <div className="mb-6 p-4 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-center gap-3 text-sm text-red-400 font-bold uppercase tracking-tight animate-shake">
+                      <AlertCircle className="w-5 h-5 flex-shrink-0" />
                       <span>{error}</span>
                     </div>
                   )}
@@ -156,115 +169,110 @@ export default function DepositModal({ userId }: DepositModalProps) {
                   <button
                     onClick={handleCreatePayment}
                     disabled={loading}
-                    className="w-full bg-black hover:from-purple-600 hover:to-pink-600 text-white font-semibold py-4 rounded-xl transition disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full relative group bg-white text-black hover:bg-slate-200 font-black py-5 rounded-2xl transition-all disabled:opacity-50 disabled:cursor-not-allowed overflow-hidden shadow-[0_0_30px_rgba(255,255,255,0.1)]"
                   >
+                    <div className="absolute inset-0 bg-black/5 translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
                     {loading ? (
-                      <span className="flex items-center justify-center gap-2">
-                        <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                        Creating Payment...
+                      <span className="flex items-center justify-center gap-3 relative z-10 text-xs uppercase tracking-widest">
+                        <div className="w-5 h-5 border-2 border-black border-t-transparent rounded-full animate-spin"></div>
+                        Generating Protocol...
                       </span>
                     ) : (
-                      'Continue'
+                      <span className="relative z-10 text-xs uppercase tracking-[0.2em]">Authorize Liquidity</span>
                     )}
                   </button>
                 </>
               ) : (
                 <>
-                  <div className="mb-6">
-                    <div className="bg-green-500/10 border border-green-500/30 rounded-xl p-4 mb-4">
-                      <div className="flex items-center gap-2 text-green-400 font-semibold mb-2">
+                  <div className="space-y-6">
+                    <div className="bg-green-500/10 border border-green-500/20 rounded-3xl p-6 mb-2">
+                      <div className="flex items-center gap-3 text-green-400 font-black uppercase tracking-widest text-xs mb-2">
                         <Check className="w-5 h-5" />
-                        Payment Created
+                        Access Granted
                       </div>
-                      <p className="text-sm text-slate-300">
-                        Send exactly the amount below to complete your deposit
+                      <p className="text-[11px] font-bold text-slate-400 leading-relaxed uppercase tracking-wider">
+                        Awaiting one-to-one transfer of tokens to the generated vault address.
                       </p>
                     </div>
 
-                    <div className="space-y-4">
-                      {/* Amount to Pay */}
-                      <div className="bg-slate-800 rounded-xl p-4">
-                        <div className="text-xs text-slate-400 mb-1">
-                          Amount to Pay
-                        </div>
-                        <div className="text-2xl font-bold text-white">
-                          {paymentData?.pay_amount.toFixed(8)} {paymentData?.pay_currency}
-                        </div>
-                        <div className="text-sm text-slate-400 mt-1">
-                          ≈ ${paymentData?.price_amount.toFixed(2)} USD
-                        </div>
+                    {/* Amount to Pay */}
+                    <div className="bg-white/[0.03] border border-white/5 rounded-3xl p-6 relative overflow-hidden group">
+                      <div className="absolute top-0 right-0 w-24 h-24 bg-blue-500/5 blur-[40px] rounded-full" />
+                      <div className="text-[10px] font-black text-slate-500 mb-2 uppercase tracking-widest">
+                        Protocol Amount
                       </div>
+                      <div className="text-3xl font-mono font-black text-white tracking-tighter">
+                        {paymentData?.pay_amount.toFixed(8)} <span className="text-blue-500 text-xl">{paymentData?.pay_currency}</span>
+                      </div>
+                      <div className="text-[10px] font-black text-slate-600 mt-2 uppercase tracking-widest">
+                        EST. VALUE: ${paymentData?.price_amount.toFixed(2)} USD
+                      </div>
+                    </div>
 
-                      {/* Payment Address */}
-                      <div className="bg-slate-800 rounded-xl p-4">
-                        <div className="text-xs text-slate-400 mb-2">
-                          Payment Address (Polygon Network)
-                        </div>
-                        <div className="bg-slate-900 rounded-lg p-3 mb-2 font-mono text-sm text-white break-all">
-                          {paymentData?.pay_address}
-                        </div>
-                        <button
-                          onClick={handleCopyAddress}
-                          className="w-full bg-slate-700 hover:bg-slate-600 text-white py-2 rounded-lg transition flex items-center justify-center gap-2"
-                        >
-                          {copied ? (
-                            <>
-                              <Check className="w-4 h-4" />
-                              Copied!
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="w-4 h-4" />
-                              Copy Address
-                            </>
-                          )}
-                        </button>
+                    {/* Payment Address */}
+                    <div className="bg-white/[0.03] border border-white/5 rounded-3xl p-6">
+                      <div className="text-[10px] font-black text-slate-500 mb-3 uppercase tracking-widest">
+                        Network Destination (Polygon)
                       </div>
+                      <div className="bg-black/40 rounded-2xl p-4 mb-4 font-mono text-[13px] text-blue-400 break-all border border-white/5 shadow-inner">
+                        {paymentData?.pay_address}
+                      </div>
+                      <button
+                        onClick={handleCopyAddress}
+                        className="w-full bg-white/5 hover:bg-white/10 text-white font-black py-3 rounded-2xl transition-all flex items-center justify-center gap-2 uppercase tracking-widest text-[10px] border border-white/10"
+                      >
+                        {copied ? (
+                          <>
+                            <Check className="w-3.5 h-3.5" />
+                            Registry Copied
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3.5 h-3.5" />
+                            Clone Address
+                          </>
+                        )}
+                      </button>
+                    </div>
 
-                      {/* Payment ID */}
-                      <div className="bg-slate-800 rounded-xl p-4">
-                        <div className="text-xs text-slate-400 mb-1">
-                          Payment ID
-                        </div>
-                        <div className="text-sm text-white font-mono">
-                          {paymentData?.payment_id}
-                        </div>
-                      </div>
+                    {/* Payment ID */}
+                    <div className="flex items-center justify-between px-2">
+                      <span className="text-[9px] font-black text-slate-600 uppercase tracking-[0.3em]">Protocol-ID</span>
+                      <span className="text-[10px] font-mono font-black text-slate-400">
+                        {paymentData?.payment_id}
+                      </span>
                     </div>
                   </div>
 
-                  <div className="bg-orange-500/10 border border-orange-500/30 rounded-xl p-4 mb-6">
-                    <div className="flex items-start gap-2">
-                      <AlertCircle className="w-5 h-5 text-orange-400 flex-shrink-0 mt-0.5" />
-                      <div className="text-sm text-slate-300">
-                        <div className="font-semibold text-orange-400 mb-1">
-                          Important
-                        </div>
-                        <ul className="space-y-1 text-xs">
-                          <li>• Send only USDT on Polygon Network</li>
-                          <li>• Send exactly the amount shown</li>
-                          <li>• Funds will appear after 1-2 confirmations</li>
-                          <li>• This address is valid for 24 hours</li>
+                  <div className="bg-orange-500/5 border border-orange-500/10 rounded-3xl p-6 mt-8">
+                    <div className="flex items-start gap-4">
+                      <AlertCircle className="w-5 h-5 text-orange-500/60 flex-shrink-0 mt-0.5" />
+                      <div className="text-[10px] text-slate-500 font-bold uppercase tracking-wider leading-relaxed">
+                        <div className="font-black text-orange-500 mb-2 tracking-[0.2em]">Transmission Alert</div>
+                        <ul className="space-y-1.5 opacity-80">
+                          <li>• USDT on Polygon (PoS) Protocol only</li>
+                          <li>• Non-matching amounts delay settlement</li>
+                          <li>• Lifecycle: 24 active units (hours)</li>
                         </ul>
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex gap-3">
+                  <div className="flex gap-3 mt-8">
                     <button
                       onClick={resetModal}
-                      className="flex-1 bg-slate-800 hover:bg-slate-700 text-white font-semibold py-3 rounded-xl transition"
+                      className="flex-1 bg-white/5 hover:bg-white/10 text-white font-black py-4 rounded-2xl transition-all uppercase tracking-widest text-[10px] border border-white/10"
                     >
-                      Done
+                      Dismiss
                     </button>
                     <a
-                      href={`https://basescan.org/address/${paymentData?.pay_address}`}
+                      href={`https://polygonscan.com/address/${paymentData?.pay_address}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex-1 bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/30 text-purple-400 font-semibold py-3 rounded-xl transition flex items-center justify-center gap-2"
+                      className="flex-1 bg-blue-600/10 hover:bg-blue-600/20 border border-blue-500/20 text-blue-400 font-black py-4 rounded-2xl transition-all flex items-center justify-center gap-2 uppercase tracking-widest text-[10px]"
                     >
-                      View on Explorer
-                      <ExternalLink className="w-4 h-4" />
+                      Explorer
+                      <ExternalLink className="w-3.5 h-3.5" />
                     </a>
                   </div>
                 </>

@@ -213,7 +213,7 @@ export default function Navbar({ profile: initialProfile }: NavbarProps) {
                 className="group relative px-8 py-3 rounded-2xl font-black text-white uppercase tracking-[0.2em] transition-all duration-500 overflow-hidden shadow-[0_0_30px_rgba(168,85,247,0.2)]"
               >
                 <div className="absolute inset-0 bg-gradient-to-r from-purple-600 to-blue-600" />
-                <span className="relative z-10">Get Started</span>
+                <span className="relative z-10">Sign In</span>
               </Link>
             )}
           </div>

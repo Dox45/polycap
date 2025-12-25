@@ -51,7 +51,7 @@ export default async function MarketsPage({
             Explore Markets
           </h1>
           <p className="text-slate-400 text-lg">
-            Trade on outcomes in school, politics, and business
+            Stake on outcomes in school, politics, and business
           </p>
         </div>
 

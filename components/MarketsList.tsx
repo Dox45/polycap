@@ -122,8 +122,8 @@ export default function MarketsList({ markets }: MarketsListProps) {
 
       setSuccessData({
         resolution: resolution.toUpperCase(),
-        winners_count: data.winners_count,
-        total_payouts: data.total_payouts
+        winners_count: data.winners_count ?? 0,
+        total_payouts: data.total_payouts ?? 0
       })
       router.refresh()
     } catch (err) {
@@ -135,6 +135,7 @@ export default function MarketsList({ markets }: MarketsListProps) {
   }
 
   const isPostLock = (closeTime: string) => new Date(closeTime) < new Date()
+  const isResolutionReady = (resolutionTime: string) => new Date(resolutionTime) <= new Date()
 
   return (
     <div className="bg-[#0a0a0b]/40 backdrop-blur-xl rounded-[2.5rem] border border-white/5 overflow-hidden shadow-[0_0_50px_-12px_rgba(0,0,0,0.5)]">
@@ -203,8 +204,8 @@ export default function MarketsList({ markets }: MarketsListProps) {
                     </div>
                   </div>
 
-                  {/* Resolution Controls */}
-                  {market.status !== 'resolved' && (isPostLock(market.close_time) || market.status === 'closed') && (
+                  {/* Resolution Controls - Only show after resolution_time has passed */}
+                  {market.status !== 'resolved' && isResolutionReady(market.resolution_time) && (
                     <div className="mt-5 p-4 rounded-2xl bg-black/40 border border-white/5">
                       <div className="text-[10px] font-black text-slate-500 mb-3 uppercase tracking-widest">Resolution Authority</div>
                       <div className="flex gap-2">

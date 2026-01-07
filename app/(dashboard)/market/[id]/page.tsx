@@ -142,8 +142,8 @@ export default async function MarketDetailPage({ params }: Props) {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-8">
             {/* Market Header */}
-            <div className="bg-white/[0.02] backdrop-blur-2xl rounded-[2.5rem] p-8 md:p-10 border border-white/5 shadow-2xl">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
+            <div className="bg-white/[0.02] backdrop-blur-2xl rounded-[2.5rem] p-5 sm:p-8 md:p-10 border border-white/5 shadow-2xl relative overflow-hidden">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-8">
                 <div className="flex gap-3">
                   <span
                     className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border ${getCategoryBadgeColor(
@@ -157,7 +157,7 @@ export default async function MarketDetailPage({ params }: Props) {
                   </span>
                 </div>
 
-                <div className="flex items-center gap-4">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4">
                   <ShareButton marketId={id} title={market.title} />
                   {market.status === 'resolved' && market.resolution && (
                     <div
@@ -176,7 +176,7 @@ export default async function MarketDetailPage({ params }: Props) {
                       AWAITING ORACLE
                     </div>
                   )}
-                  <div className="flex flex-col gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
                     <div className="flex items-center gap-2 text-slate-500 text-[10px] font-bold uppercase tracking-widest leading-none">
                       <Calendar className="w-3 h-3 text-purple-500/50" />
                       <span>Opens: {format(new Date(market.open_time), 'MMM dd, HH:mm')}</span>
@@ -193,7 +193,7 @@ export default async function MarketDetailPage({ params }: Props) {
                 </div>
               </div>
 
-              <h1 className="text-4xl md:text-5xl font-black text-white mb-6 leading-tight tracking-tighter bg-gradient-to-b from-white to-slate-400 bg-clip-text text-transparent">
+              <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-white mb-6 leading-tight tracking-tighter bg-gradient-to-b from-white to-slate-400 bg-clip-text text-transparent break-words max-w-full">
                 {market.title}
               </h1>
 
@@ -223,13 +223,13 @@ export default async function MarketDetailPage({ params }: Props) {
                     <TrendingUp className="w-4 h-4 text-green-500/50" />
                     <span>Liquidity Vault</span>
                   </div>
-                  <div className="flex items-baseline gap-2">
-                    <div className="text-3xl font-mono font-black text-white">
+                  <div className="flex items-baseline gap-2 overflow-hidden">
+                    <div className="text-2xl sm:text-3xl font-mono font-black text-white break-words">
                       ₦{(market.total_yes_stake + market.total_no_stake).toLocaleString()}
                     </div>
-                    <div className="flex flex-col">
-                      <span className="text-[10px] font-black text-blue-500/80 uppercase">≈ ${((market.total_yes_stake + market.total_no_stake) / NGN_USD_RATE).toFixed(2)} USD</span>
-                      <span className="text-[8px] font-bold text-slate-600 uppercase tracking-tighter">{(market.total_yes_stake + market.total_no_stake) / market.base_unit} Units</span>
+                    <div className="flex flex-col min-w-0">
+                      <span className="text-[10px] font-black text-blue-500/80 uppercase truncate">≈ ${((market.total_yes_stake + market.total_no_stake) / NGN_USD_RATE).toFixed(2)} USD</span>
+                      <span className="text-[8px] font-bold text-slate-600 uppercase tracking-tighter truncate">{(market.total_yes_stake + market.total_no_stake) / market.base_unit} Units</span>
                     </div>
                   </div>
                 </div>
@@ -262,7 +262,7 @@ export default async function MarketDetailPage({ params }: Props) {
             </div>
 
             {/* Price / Participant Chart */}
-            <div className="bg-white/[0.02] backdrop-blur-2xl rounded-[2.5rem] p-8 border border-white/5 shadow-2xl">
+            <div className="bg-white/[0.02] backdrop-blur-2xl rounded-[2.5rem] p-5 sm:p-8 border border-white/5 shadow-2xl relative overflow-hidden">
               <div className="flex items-center justify-between mb-8">
                 <h2 className="text-xl font-black text-white uppercase tracking-widest">
                   Live Analytics

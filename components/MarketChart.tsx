@@ -116,12 +116,13 @@ export default function MarketChart({
           <XAxis
             dataKey="displayTime"
             stroke="#64748B"
-            style={{ fontSize: '12px' }}
+            style={{ fontSize: '10px' }}
             tickLine={false}
+            minTickGap={20}
           />
           <YAxis
             stroke="#64748B"
-            style={{ fontSize: '12px' }}
+            style={{ fontSize: '10px' }}
             tickLine={false}
             domain={[0, maxCount * 1.2]}
             allowDecimals={false}
@@ -130,7 +131,7 @@ export default function MarketChart({
           <Legend
             wrapperStyle={{
               paddingTop: '20px',
-              fontSize: '14px',
+              fontSize: '10px',
             }}
             iconType="circle"
           />

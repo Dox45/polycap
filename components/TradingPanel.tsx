@@ -71,7 +71,7 @@ export default function TradingPanel({ market, userBalance, userId }: TradingPan
   }
 
   return (
-    <div className="bg-[#0a0a0b]/60 backdrop-blur-2xl rounded-[2.5rem] p-8 border border-white/5 shadow-2xl">
+    <div className="bg-[#0a0a0b]/60 backdrop-blur-2xl rounded-[2.5rem] p-5 sm:p-8 border border-white/5 shadow-2xl relative overflow-hidden">
       <h2 className="text-2xl font-black text-white mb-8 tracking-tight">Executive Terminal</h2>
 
       {/* Market Status Warning */}

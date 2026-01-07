@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createServerSupabaseClient } from '@/lib/supabase/server'
+import { createServerSupabaseClient, createAdminClient } from '@/lib/supabase/server'
 
 const NGN_USD_RATE = 1500
 
@@ -13,8 +13,18 @@ const checkError = (result: { error: unknown }, operation: string) => {
 
 export async function POST(req: NextRequest) {
     try {
-        const supabase = await createServerSupabaseClient()
-        const { market_id, resolution } = await req.json()
+        const userClient = await createServerSupabaseClient()
+        const supabase = await createAdminClient()
+
+        // Check if current user is admin (using userClient to follow RLS)
+        const { data: { user } } = await userClient.auth.getUser()
+        if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+        const { data: profile } = await userClient.from('profiles').select('is_admin').eq('id', user.id).single()
+        if (!profile?.is_admin) return NextResponse.json({ error: 'Permission denied' }, { status: 403 })
+
+        const { market_id, resolution: initialResolution } = await req.json()
+        let resolution = initialResolution
 
         console.log(`[resolve-market] Starting resolution for market ${market_id} with outcome: ${resolution}`)
 
@@ -128,51 +138,87 @@ export async function POST(req: NextRequest) {
 
         console.log(`[resolve-market] Market ${market_id} pools - YES: ${totalYes}, NO: ${totalNo}`)
 
+        // Calculate transaction totals for reconciliation and validation
+        const positionTotal = Math.round(positions.reduce((sum, p) => sum + p.stake_amount, 0))
+        const transactionTotalUsd = stakeTransactions.reduce((sum, t) => sum + t.amount, 0)
+        const transactionTotalNgn = Math.round(transactionTotalUsd * NGN_USD_RATE)
+        const discrepancy = Math.abs(positionTotal - transactionTotalNgn)
+
+        // VALIDATION 1: Check min_pool requirement (Use Reconciled Total)
+        const reconciledTotalPool = Math.max(totalYes + totalNo, transactionTotalNgn)
+        if (reconciledTotalPool < market.min_pool) {
+            console.log(`[resolve-market] Market ${market_id} below min_pool: ${reconciledTotalPool} < ${market.min_pool}. Auto-resolving as invalid.`)
+            resolution = 'invalid'
+        }
+
+        // VALIDATION 2: Check for multiple participants (Use Reconciled List)
+        const allParticipants = new Set([
+            ...positions.map(p => p.user_id),
+            ...stakeTransactions.map(t => t.user_id)
+        ])
+        const uniqueParticipants = allParticipants.size
+        if (uniqueParticipants < 2) {
+            console.log(`[resolve-market] Market ${market_id} has only ${uniqueParticipants} participant(s). Auto-resolving as invalid.`)
+            resolution = 'invalid'
+        }
+
+        if (discrepancy > 100) { // 100 NGN tolerance for rounding
+            console.error(`[resolve-market] Data integrity issue - Position total: ₦${positionTotal}, Transaction total: ₦${transactionTotalNgn}, Discrepancy: ₦${discrepancy}`)
+
+            // RECONCILIATION: If transaction total is higher, it means some positions were missed/overwritten
+            // but the money was actually paid. We use the transaction total as the source of truth for the pool.
+            if (transactionTotalNgn > positionTotal) {
+                console.warn(`[resolve-market] RECONCILIATION: Transaction total (₦${transactionTotalNgn}) is higher than position total (₦${positionTotal}). Using transaction total for pool validations.`)
+                // We don't throw here anymore
+            } else {
+                throw new Error(`Data integrity check failed: ₦${discrepancy} discrepancy between positions and transactions. Transaction total (₦${transactionTotalNgn}) is unexpectedly lower than position total (₦${positionTotal}).`)
+            }
+        }
+
+        // Use the reconciled totals for payout calculations
+        // Since we don't know which outcome the "missing" transaction belong to if we use transactionTotalNgn,
+        // we have to be careful. However, the integrity check is mostly to ensure we don't pay out more than we have.
+        // If we use transactionTotalNgn, we are using the actual money collected.
+
         // Edge case: One-sided market or Invalid
         if (resolution === 'invalid' || totalYes === 0 || totalNo === 0) {
-            console.log(`[resolve-market] Processing refunds for ${positions.length} positions (one-sided or invalid)`)
+            console.log(`[resolve-market] Processing refunds for ${stakeTransactions.length} transactions (one-sided or invalid)`)
 
             let refundCount = 0
             let totalRefundedNgn = 0
 
-            // Refund all participants
-            for (const pos of positions) {
-                const { data: profile, error: profileError } = await supabase
-                    .from('profiles')
-                    .select('balance')
-                    .eq('id', pos.user_id)
-                    .single()
+            // Aggregate refunds by user to process atomically
+            const refundsByUser = new Map<string, number>()
+            for (const tx of stakeTransactions) {
+                const current = refundsByUser.get(tx.user_id) || 0
+                refundsByUser.set(tx.user_id, current + tx.amount)
+            }
 
-                if (profileError) {
-                    console.error(`[resolve-market] Failed to fetch profile for user ${pos.user_id}:`, profileError)
-                    // Continue with other refunds, but log this failure
-                    continue
-                }
+            // Refund all participants based on ACTUAL TRANSACTIONS (the source of truth)
+            for (const [userId, totalRefundUsd] of refundsByUser.entries()) {
+                const refundNgn = totalRefundUsd * NGN_USD_RATE
 
-                const refundNgn = pos.stake_amount
-                const refundUsd = refundNgn / NGN_USD_RATE
+                const updateResult = await supabase.rpc('update_profile_atomic', {
+                    p_user_id: userId,
+                    p_balance_inc: totalRefundUsd,
+                    p_winnings_inc: 0
+                })
 
-                const updateResult = await supabase
-                    .from('profiles')
-                    .update({ balance: (profile?.balance || 0) + refundUsd })
-                    .eq('id', pos.user_id)
-
-                checkError(updateResult, `update balance for user ${pos.user_id}`)
+                checkError(updateResult, `atomic refund update for user ${userId}`)
 
                 const insertResult = await supabase.from('transactions').insert({
-                    user_id: pos.user_id,
+                    user_id: userId,
                     market_id,
                     type: 'refund',
-                    amount: refundUsd,
-                    outcome: pos.outcome,
+                    amount: totalRefundUsd,
                     status: 'completed',
                 })
 
-                checkError(insertResult, `insert refund transaction for user ${pos.user_id}`)
+                checkError(insertResult, `insert refund transaction for user ${userId}`)
 
                 refundCount++
                 totalRefundedNgn += refundNgn
-                console.log(`[resolve-market] Refunded user ${pos.user_id}: ₦${refundNgn} (${refundUsd} USD)`)
+                console.log(`[resolve-market] Refunded user ${userId}: ₦${refundNgn} (${totalRefundUsd} USD)`)
             }
 
             // Mark positions inactive
@@ -214,49 +260,48 @@ export async function POST(req: NextRequest) {
         let winnersCount = 0
         let totalPayoutsNgn = 0
 
-        // Process payouts
+        // Aggregate payouts by user
+        const payoutsByUser = new Map<string, { payoutUsd: number, profitUsd: number, payoutNgn: number }>()
+
         for (const pos of positions) {
             if (pos.outcome === resolution) {
-                // payout_i = s_i + (s_i / W) * distributable
                 const profitNgn = (pos.stake_amount / W) * distributable
                 const payoutNgn = pos.stake_amount + profitNgn
                 const payoutUsd = payoutNgn / NGN_USD_RATE
                 const profitUsd = profitNgn / NGN_USD_RATE
 
-                const { data: profile, error: profileError } = await supabase
-                    .from('profiles')
-                    .select('balance, total_winnings')
-                    .eq('id', pos.user_id)
-                    .single()
-
-                if (profileError) {
-                    console.error(`[resolve-market] Failed to fetch profile for winner ${pos.user_id}:`, profileError)
-                    throw new Error(`Failed to fetch profile for user ${pos.user_id}`)
-                }
-
-                const updateResult = await supabase.from('profiles').update({
-                    balance: (profile?.balance || 0) + payoutUsd,
-                    total_winnings: (profile?.total_winnings || 0) + profitUsd
-                }).eq('id', pos.user_id)
-
-                checkError(updateResult, `update balance/winnings for winner ${pos.user_id}`)
-
-                const insertResult = await supabase.from('transactions').insert({
-                    user_id: pos.user_id,
-                    market_id,
-                    type: 'payout',
-                    amount: payoutUsd,
-                    outcome: pos.outcome,
-                    status: 'completed',
+                const current = payoutsByUser.get(pos.user_id) || { payoutUsd: 0, profitUsd: 0, payoutNgn: 0 }
+                payoutsByUser.set(pos.user_id, {
+                    payoutUsd: current.payoutUsd + payoutUsd,
+                    profitUsd: current.profitUsd + profitUsd,
+                    payoutNgn: current.payoutNgn + payoutNgn
                 })
-
-                checkError(insertResult, `insert payout transaction for winner ${pos.user_id}`)
-
-                // Track for response
-                winnersCount++
-                totalPayoutsNgn += payoutNgn
-                console.log(`[resolve-market] Paid winner ${pos.user_id}: ₦${payoutNgn.toFixed(2)} (stake: ${pos.stake_amount}, profit: ${profitNgn.toFixed(2)})`)
             }
+        }
+
+        // Process aggregated payouts atomically
+        for (const [userId, totals] of payoutsByUser.entries()) {
+            const updateResult = await supabase.rpc('update_profile_atomic', {
+                p_user_id: userId,
+                p_balance_inc: totals.payoutUsd,
+                p_winnings_inc: totals.profitUsd
+            })
+
+            checkError(updateResult, `atomic payout update for winner ${userId}`)
+
+            const insertResult = await supabase.from('transactions').insert({
+                user_id: userId,
+                market_id,
+                type: 'payout',
+                amount: totals.payoutUsd,
+                status: 'completed',
+            })
+
+            checkError(insertResult, `insert payout transaction for winner ${userId}`)
+
+            winnersCount++
+            totalPayoutsNgn += totals.payoutNgn
+            console.log(`[resolve-market] Paid winner ${userId}: ₦${totals.payoutNgn.toFixed(2)}`)
         }
 
         // Mark positions inactive

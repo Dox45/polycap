@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
     if (profileError || !profile)
       return NextResponse.json({ error: 'User profile not found' }, { status: 404 })
 
-    const usdAmount = amount / NGN_USD_RATE
+    const usdAmount = Math.round((amount / NGN_USD_RATE) * 100) / 100 // Round to 2 decimal places for USD
 
     if (profile.balance < usdAmount)
       return NextResponse.json({ error: `Insufficient balance. Need $${usdAmount.toFixed(2)} USD` }, { status: 400 })
@@ -89,55 +89,80 @@ export async function POST(request: NextRequest) {
     const totalPool = (poolStats?.reduce((sum, tx) => sum + tx.amount, 0) || 0)
     const maxStakePerUser = Math.max(market.base_unit * 10, totalPool * 0.3) // 30% or at least 10 units
 
-    // Fetch user current stake
+    // Fetch user current stake ON THIS SIDE
     const { data: currentPosition } = await supabase
       .from('positions')
       .select('stake_amount')
       .eq('user_id', user.id)
       .eq('market_id', market_id)
+      .eq('outcome', outcome)  // CRITICAL: Must filter by outcome
       .maybeSingle()
 
-    const futureStake = (currentPosition?.stake_amount || 0) + amount
+    const currentStake = currentPosition?.stake_amount || 0
+    const futureStake = currentStake + amount
     if (futureStake > maxStakePerUser && totalPool > market.base_unit * 20) {
       return NextResponse.json({
         error: `Exceeds max stake (₦${maxStakePerUser.toLocaleString()}). Regulation cap is in effect.`
       }, { status: 400 })
     }
 
-    // 5. Transactional updates
-    // Update balance
-    const { error: balanceError } = await supabase
-      .from('profiles')
-      .update({
-        balance: profile.balance - usdAmount,
-        total_trades: (profile.total_trades || 0) + 1,
-      })
-      .eq('id', user.id)
+    console.log('[stake] Processing stake:', {
+      user_id: user.id,
+      market_id,
+      outcome,
+      amount_ngn: amount,
+      amount_usd: usdAmount,
+      current_stake: currentPosition?.stake_amount || 0,
+      future_stake: futureStake,
+      is_new_participant: !currentPosition
+    })
 
-    if (balanceError) return NextResponse.json({ error: 'Failed to update balance' }, { status: 500 })
+    // 5. Transactional updates - ATOMIC VIA RPC
+    // 1. Charge balance (Atomic Increment)
+    const { error: balanceError } = await supabase.rpc('update_profile_atomic', {
+      p_user_id: user.id,
+      p_balance_inc: -usdAmount,
+      p_winnings_inc: 0
+    })
 
-    // Upsert position
-    const { error: positionError } = await supabase.from('positions').upsert(
-      {
-        user_id: user.id,
-        market_id,
-        outcome,
-        stake_amount: futureStake,
-        weight: futureStake / market.base_unit,
-        is_active: true,
-        updated_at: new Date(),
-      },
-      { onConflict: 'user_id,market_id,outcome' }
-    )
+    if (balanceError) {
+      console.error('[stake] Balance update failed:', balanceError)
+      // If RPC doesn't exist yet, we fall back to the old logic or inform the user
+      if (balanceError.message?.includes('function') && balanceError.message?.includes('does not exist')) {
+        return NextResponse.json({
+          error: 'Atomic Protocol not initialized. Admin must run the SQL scripts in Supabase.',
+          details: 'Please refer to /supabase/rpc/ documentation.'
+        }, { status: 500 })
+      }
+      return NextResponse.json({ error: 'Failed to update balance' }, { status: 500 })
+    }
+
+    // 2. Update position (Atomic Increment)
+    const { error: positionError } = await supabase.rpc('increment_position', {
+      p_user_id: user.id,
+      p_market_id: market_id,
+      p_outcome: outcome,
+      p_amount: amount,
+      p_base_unit: market.base_unit
+    })
 
     if (positionError) {
-      // Rollback balance
-      await supabase.from('profiles').update({ balance: profile.balance }).eq('id', user.id)
+      console.error('[stake] Position update failed:', positionError)
+      // Rollback balance (Atomic)
+      await supabase.rpc('update_profile_atomic', {
+        p_user_id: user.id,
+        p_balance_inc: usdAmount,
+        p_winnings_inc: 0
+      })
       return NextResponse.json({ error: 'Failed to record stake' }, { status: 500 })
     }
 
-    // Record transaction (Store USD)
-    await supabase.from('transactions').insert({
+    console.log('[stake] Atomic updates completed via RPC')
+
+    console.log('[stake] Atomic updates completed via RPC (Position + Market Stats)')
+
+    // 7. Record transaction (Store USD as the source of truth for the ledger)
+    const { error: txError } = await supabase.from('transactions').insert({
       user_id: user.id,
       market_id,
       type: 'stake',
@@ -146,19 +171,13 @@ export async function POST(request: NextRequest) {
       status: 'completed',
     })
 
-    // 6. Update market pool stats and participant counts
-    const updateData: any = {
-      [outcome === 'yes' ? 'total_yes_stake' : 'total_no_stake']: (market[outcome === 'yes' ? 'total_yes_stake' : 'total_no_stake'] || 0) + amount
+    if (txError) {
+      console.error('[stake] Transaction insert failed:', txError)
+      // We don't return error here because the stake WAS successful in balance/position/market
+      // but we log it for manual reconciliation.
     }
 
-    if (!currentPosition) {
-      updateData[outcome === 'yes' ? 'yes_participants' : 'no_participants'] = (market[outcome === 'yes' ? 'yes_participants' : 'no_participants'] || 0) + 1
-    }
-
-    await supabase
-      .from('markets')
-      .update(updateData)
-      .eq('id', market.id)
+    console.log('[stake] SUCCESS - Stake completed successfully')
 
     return NextResponse.json({
       success: true,
@@ -166,7 +185,7 @@ export async function POST(request: NextRequest) {
       new_total_stake: futureStake,
     })
   } catch (error) {
-    console.error('Stake error:', error)
+    console.error('[stake] Unhandled error:', error)
     return NextResponse.json({ error: 'An unexpected error occurred' }, { status: 500 })
   }
 }

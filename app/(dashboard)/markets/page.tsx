@@ -3,14 +3,14 @@ import { Market, Profile } from '@/types'
 import Navbar from '@/components/Navbar'
 import MarketCard from '@/components/MarketCard'
 import { redirect } from 'next/navigation'
+// import { Analytics } from "@vercel/analytics/next"
 
 export const dynamic = 'force-dynamic'
 
-export default async function MarketsPage({
-  searchParams,
-}: {
-  searchParams: { category?: string }
+export default async function MarketsPage(props: {
+  searchParams: Promise<{ category?: string }>
 }) {
+  const searchParams = await props.searchParams
   const supabase = await createServerSupabaseClient()
 
   const {

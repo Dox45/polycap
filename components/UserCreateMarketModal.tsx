@@ -127,10 +127,42 @@ export default function UserCreateMarketModal({
     if (!paymentCompleted) { setError('Please confirm payment first'); return; }
     try {
       setLoading(true)
+
+      // Convert datetime-local values to ISO strings with timezone
+      // datetime-local gives us "2026-01-07T15:00" without timezone
+      // We need to convert this to proper ISO with timezone: "2026-01-07T15:00:00+01:00"
+      const convertToISO = (datetimeLocal: string) => {
+        if (!datetimeLocal) return datetimeLocal
+        // Create a Date object from the local datetime string
+        const date = new Date(datetimeLocal)
+        // Return ISO string which includes timezone offset
+        return date.toISOString()
+      }
+
+      const payload = {
+        ...formData,
+        open_time: convertToISO(formData.open_time),
+        close_time: convertToISO(formData.close_time),
+        resolution_time: convertToISO(formData.resolution_time),
+      }
+
+      console.log('[UserCreateMarket] Sending payload:', {
+        original_times: {
+          open: formData.open_time,
+          close: formData.close_time,
+          resolution: formData.resolution_time
+        },
+        converted_times: {
+          open: payload.open_time,
+          close: payload.close_time,
+          resolution: payload.resolution_time
+        }
+      })
+
       const response = await fetch('/api/user/create-market', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payload),
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || 'Failed to create market')

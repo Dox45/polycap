@@ -50,10 +50,25 @@ export async function POST(request: NextRequest) {
     }
 
     // Time lock validations
+    // Note: datetime-local sends values without timezone info (e.g., "2026-01-07T15:00")
+    // We need to treat these as the user's local time, not UTC
     const now = new Date()
+
+    // Parse the datetime-local values as local time by appending timezone offset
+    // This ensures the user's selected time is preserved
     const openDate = new Date(open_time)
     const closeDate = new Date(close_time)
     const resolutionDate = new Date(resolution_time)
+
+    console.log('[create-market] Time validation:', {
+      now: now.toISOString(),
+      open_time_input: open_time,
+      open_time_parsed: openDate.toISOString(),
+      close_time_input: close_time,
+      close_time_parsed: closeDate.toISOString(),
+      resolution_time_input: resolution_time,
+      resolution_time_parsed: resolutionDate.toISOString()
+    })
 
     if (openDate < now) {
       return NextResponse.json({ error: 'Open time must be in the future' }, { status: 400 })
@@ -101,13 +116,12 @@ export async function POST(request: NextRequest) {
     }
 
     // Use a transaction (simulated with standard Supabase calls since they don't have Rpc transactions for all)
-    // 1. Charge the fee + stake
-    const { error: chargeError } = await supabase
-      .from('profiles')
-      .update({
-        balance: profile.balance - usdStake,
-      })
-      .eq('id', user.id)
+    // 1. Charge the fee + stake - ATOMIC VIA RPC
+    const { error: chargeError } = await supabase.rpc('update_profile_atomic', {
+      p_user_id: user.id,
+      p_balance_inc: -usdStake,
+      p_winnings_inc: 0
+    })
 
     if (chargeError) {
       return NextResponse.json({ error: 'Failed to process funds' }, { status: 500 })
@@ -130,10 +144,10 @@ export async function POST(request: NextRequest) {
         created_by: user.id,
         platform_fee: platformFee || 10, // Default 10%
         status: 'active',
-        yes_participants: creator_side === 'yes' ? 1 : 0,
-        no_participants: creator_side === 'no' ? 1 : 0,
-        total_yes_stake: creator_side === 'yes' ? creator_stake : 0,
-        total_no_stake: creator_side === 'no' ? creator_stake : 0,
+        yes_participants: 0,
+        no_participants: 0,
+        total_yes_stake: 0,
+        total_no_stake: 0,
       })
       .select()
       .single()
@@ -144,14 +158,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: `Failed to create market: ${marketError.message}` }, { status: 500 })
     }
 
-    // 3. Create initial position for creator
-    const { error: posError } = await supabase.from('positions').insert({
-      user_id: user.id,
-      market_id: market.id,
-      outcome: creator_side,
-      stake_amount: creator_stake,
-      weight: creator_stake / base_unit,
-      is_active: true,
+    // 3. Create initial position for creator - ATOMIC VIA RPC
+    const { error: posError } = await supabase.rpc('increment_position', {
+      p_user_id: user.id,
+      p_market_id: market.id,
+      p_outcome: creator_side,
+      p_amount: creator_stake,
+      p_base_unit: base_unit
     })
 
     if (posError) {

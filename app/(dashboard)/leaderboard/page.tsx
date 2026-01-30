@@ -24,16 +24,20 @@ export default async function LeaderboardPage() {
     data: { user },
   } = await supabase.auth.getUser()
 
-  if (!user) {
-    redirect('/login')
-  }
+  // if (!user) {
+  //   redirect('/login')
+  // }
 
   // Fetch current user profile for Navbar
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('id', user.id)
-    .single()
+  let profile = null
+  if (user) {
+    const { data } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', user.id)
+      .single()
+    profile = data
+  }
 
   // 1. Fetch all profiles
   const { data: allProfiles } = await supabase
@@ -130,7 +134,7 @@ export default async function LeaderboardPage() {
                   </div>
                 </div>
                 <h3 className="font-bold text-lg mb-1 truncate">
-                  {leaderboard[1].id === user.id
+                  {leaderboard[1].id === user?.id
                     ? (leaderboard[1].full_name || leaderboard[1].email.split('@')[0])
                     : (maskName(leaderboard[1].full_name) || maskEmail(leaderboard[1].email))}
                 </h3>
@@ -160,7 +164,7 @@ export default async function LeaderboardPage() {
                   </div>
                 </div>
                 <h3 className="font-black text-2xl mb-2 truncate bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">
-                  {leaderboard[0].id === user.id
+                  {leaderboard[0].id === user?.id
                     ? (leaderboard[0].full_name || leaderboard[0].email.split('@')[0])
                     : (maskName(leaderboard[0].full_name) || maskEmail(leaderboard[0].email))}
                 </h3>
@@ -192,7 +196,7 @@ export default async function LeaderboardPage() {
                   </div>
                 </div>
                 <h3 className="font-bold text-lg mb-1 truncate">
-                  {leaderboard[2].id === user.id
+                  {leaderboard[2].id === user?.id
                     ? (leaderboard[2].full_name || leaderboard[2].email.split('@')[0])
                     : (maskName(leaderboard[2].full_name) || maskEmail(leaderboard[2].email))}
                 </h3>
@@ -219,7 +223,7 @@ export default async function LeaderboardPage() {
           {(leaderboard || []).map((entry) => (
             <div
               key={entry.id}
-              className={`group relative overflow-hidden rounded-2xl border transition-all duration-300 ${entry.id === user.id
+              className={`group relative overflow-hidden rounded-2xl border transition-all duration-300 ${entry.id === user?.id
                 ? 'bg-purple-600/10 border-purple-500/50 ring-1 ring-purple-500/20'
                 : 'bg-white/[0.02] border-white/5 hover:border-white/10 hover:bg-white/[0.04]'
                 }`}
@@ -243,11 +247,11 @@ export default async function LeaderboardPage() {
                     <div className="flex flex-col">
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-bold text-white group-hover:text-purple-400 transition-colors">
-                          {entry.id === user.id
+                          {entry.id === user?.id
                             ? (entry.full_name || entry.email.split('@')[0])
                             : (maskName(entry.full_name) || maskEmail(entry.email))}
                         </span>
-                        {entry.id === user.id && (
+                        {entry.id === user?.id && (
                           <span className="px-1.5 py-0.5 rounded-md bg-purple-500/20 text-purple-400 text-[10px] font-black uppercase">YOU</span>
                         )}
                       </div>

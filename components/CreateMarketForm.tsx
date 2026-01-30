@@ -2,8 +2,9 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, AlertCircle, Sparkles, Calendar, Tag, ArrowRight } from 'lucide-react'
+import { Plus, AlertCircle, Sparkles, Calendar, Tag, ArrowRight, Info } from 'lucide-react'
 import Link from 'next/link'
+import Tooltip from './Tooltip'
 
 interface CreateMarketFormProps {
   userId: string
@@ -156,8 +157,11 @@ export default function CreateMarketForm({ userId }: CreateMarketFormProps) {
         <form onSubmit={handleSubmit} className="p-6 border-t border-slate-800 space-y-4">
           {/* Title, Category, Description, End Date – keep your existing fields */}
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">
+            <label className="block text-sm font-medium text-slate-300 mb-2 flex items-center gap-2">
               Market Title <span className="text-red-400">*</span>
+              <Tooltip content="The main question for the prediction market. Should be a clear Yes/No question.">
+                <Info className="w-4 h-4 text-slate-500 hover:text-slate-300 cursor-help" />
+              </Tooltip>
             </label>
             <input
               type="text"
@@ -173,8 +177,11 @@ export default function CreateMarketForm({ userId }: CreateMarketFormProps) {
 
           {/* Category */}
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">
+            <label className="block text-sm font-medium text-slate-300 mb-2 flex items-center gap-2">
               Category <span className="text-red-400">*</span>
+              <Tooltip content="Select the category that best fits your market to help users find it.">
+                <Info className="w-4 h-4 text-slate-500 hover:text-slate-300 cursor-help" />
+              </Tooltip>
             </label>
             <select
               value={formData.category}
@@ -196,8 +203,11 @@ export default function CreateMarketForm({ userId }: CreateMarketFormProps) {
 
           {/* Description */}
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">
+            <label className="block text-sm font-medium text-slate-300 mb-2 flex items-center gap-2">
               Description
+              <Tooltip content="Provide detailed context, resolution source, and specific criteria for how the market will be resolved.">
+                <Info className="w-4 h-4 text-slate-500 hover:text-slate-300 cursor-help" />
+              </Tooltip>
             </label>
             <textarea
               value={formData.description}
@@ -214,8 +224,11 @@ export default function CreateMarketForm({ userId }: CreateMarketFormProps) {
           </div>
           {/* label */}
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">
+            <label className="block text-sm font-medium text-slate-300 mb-2 flex items-center gap-2">
               School
+              <Tooltip content="The initials or short name of the school this market relates to (e.g., UNILAG, LASU).">
+                <Info className="w-4 h-4 text-slate-500 hover:text-slate-300 cursor-help" />
+              </Tooltip>
             </label>
             <textarea
               value={formData.school}
@@ -233,8 +246,11 @@ export default function CreateMarketForm({ userId }: CreateMarketFormProps) {
 
           {/* End Date */}
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">
+            <label className="block text-sm font-medium text-slate-300 mb-2 flex items-center gap-2">
               End Date <span className="text-red-400">*</span>
+              <Tooltip content="The date and time when trading stops and the market is resolvable.">
+                <Info className="w-4 h-4 text-slate-500 hover:text-slate-300 cursor-help" />
+              </Tooltip>
             </label>
             <input
               type="datetime-local"
@@ -252,8 +268,11 @@ export default function CreateMarketForm({ userId }: CreateMarketFormProps) {
           </div>
           {/* Price / Stake */}
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">
+            <label className="block text-sm font-medium text-slate-300 mb-2 flex items-center gap-2">
               Stake Amount (Price) <span className="text-red-400">*</span>
+              <Tooltip content="The amount each user must pay to enter the market.">
+                <Info className="w-4 h-4 text-slate-500 hover:text-slate-300 cursor-help" />
+              </Tooltip>
             </label>
             <input
               type="number"
@@ -270,8 +289,11 @@ export default function CreateMarketForm({ userId }: CreateMarketFormProps) {
 
           {/* Minimum participants */}
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">
+            <label className="block text-sm font-medium text-slate-300 mb-2 flex items-center gap-2">
               Minimum Participants per Side <span className="text-red-400">*</span>
+              <Tooltip content="The minimum number of 'Yes' and 'No' traders required for the market to be valid.">
+                <Info className="w-4 h-4 text-slate-500 hover:text-slate-300 cursor-help" />
+              </Tooltip>
             </label>
             <input
               type="number"
@@ -290,8 +312,11 @@ export default function CreateMarketForm({ userId }: CreateMarketFormProps) {
 
           {/* Maximum participants (optional) */}
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">
+            <label className="block text-sm font-medium text-slate-300 mb-2 flex items-center gap-2">
               Maximum Participants per Side (Optional)
+              <Tooltip content="A maximum limit on the number of traders allowed per side. Leave empty for no limit.">
+                <Info className="w-4 h-4 text-slate-500 hover:text-slate-300 cursor-help" />
+              </Tooltip>
             </label>
             <input
               type="number"
@@ -309,8 +334,11 @@ export default function CreateMarketForm({ userId }: CreateMarketFormProps) {
 
           {/* Platform fee */}
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">
+            <label className="block text-sm font-medium text-slate-300 mb-2 flex items-center gap-2">
               Platform Fee (%) <span className="text-red-400">*</span>
+              <Tooltip content="The percentage of the total pool taken by the platform as a fee.">
+                <Info className="w-4 h-4 text-slate-500 hover:text-slate-300 cursor-help" />
+              </Tooltip>
             </label>
             <input
               type="number"

@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, X, AlertCircle, Check, Loader, Sparkles, Clock, ArrowRight, Signal, Shield } from 'lucide-react'
+import { Plus, X, AlertCircle, Check, Loader, Sparkles, Clock, ArrowRight, Signal, Shield, Info } from 'lucide-react'
+import Tooltip from './Tooltip'
 
 interface UserCreateMarketModalProps {
   userBalance: number
@@ -259,8 +260,11 @@ export default function UserCreateMarketModal({
                 <div className="space-y-8 animate-in slide-in-from-bottom-4 duration-500">
                   <div className="space-y-6">
                     <div>
-                      <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1">
+                      <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1 flex items-center gap-2">
                         Registry Title <span className="text-purple-500">*</span>
+                        <Tooltip content="The main question for the prediction market. Should be a clear Yes/No question.">
+                          <Info className="w-3 h-3 text-slate-500 hover:text-slate-300 cursor-help" />
+                        </Tooltip>
                       </label>
                       <input
                         type="text"
@@ -274,8 +278,11 @@ export default function UserCreateMarketModal({
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div>
-                        <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1">
+                        <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1 flex items-center gap-2">
                           Classification <span className="text-purple-500">*</span>
+                          <Tooltip content="Select the category that best fits your market to help users find it.">
+                            <Info className="w-3 h-3 text-slate-500 hover:text-slate-300 cursor-help" />
+                          </Tooltip>
                         </label>
                         <select
                           value={formData.category}
@@ -289,8 +296,11 @@ export default function UserCreateMarketModal({
                         </select>
                       </div>
                       <div>
-                        <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1">
+                        <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1 flex items-center gap-2">
                           Domain ID <span className="text-purple-500">*</span>
+                          <Tooltip content="The initials or short name of the school/org this market relates to.">
+                            <Info className="w-3 h-3 text-slate-500 hover:text-slate-300 cursor-help" />
+                          </Tooltip>
                         </label>
                         <input
                           type="text"
@@ -304,8 +314,11 @@ export default function UserCreateMarketModal({
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1">
+                      <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1 flex items-center gap-2">
                         Deployment Brief <span className="text-purple-500">*</span>
+                        <Tooltip content="Provide detailed context, resolution source, and specific criteria.">
+                          <Info className="w-3 h-3 text-slate-500 hover:text-slate-300 cursor-help" />
+                        </Tooltip>
                       </label>
                       <textarea
                         value={formData.description}
@@ -317,8 +330,11 @@ export default function UserCreateMarketModal({
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1">
+                      <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1 flex items-center gap-2">
                         Resolution Protocol <span className="text-purple-500">*</span>
+                        <Tooltip content="Explain exactly how the market will be finalized and what data points will be used.">
+                          <Info className="w-3 h-3 text-slate-500 hover:text-slate-300 cursor-help" />
+                        </Tooltip>
                       </label>
                       <textarea
                         value={formData.resolution_criteria}
@@ -337,8 +353,11 @@ export default function UserCreateMarketModal({
                 <div className="space-y-8 animate-in slide-in-from-right-4 duration-500">
                   <div className="space-y-6">
                     <div>
-                      <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1">
+                      <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1 flex items-center gap-2">
                         Betting Window Opens <span className="text-purple-500">*</span>
+                        <Tooltip content="When users can start placing bets.">
+                          <Info className="w-3 h-3 text-slate-500 hover:text-slate-300 cursor-help" />
+                        </Tooltip>
                       </label>
                       <input
                         type="datetime-local"
@@ -348,8 +367,11 @@ export default function UserCreateMarketModal({
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1">
+                      <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1 flex items-center gap-2">
                         Betting Window Closes <span className="text-purple-500">*</span>
+                        <Tooltip content="When trading stops. No new bets accepted after this time.">
+                          <Info className="w-3 h-3 text-slate-500 hover:text-slate-300 cursor-help" />
+                        </Tooltip>
                       </label>
                       <input
                         type="datetime-local"
@@ -359,8 +381,11 @@ export default function UserCreateMarketModal({
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1">
+                      <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1 flex items-center gap-2">
                         Event Resolution Target <span className="text-purple-500">*</span>
+                        <Tooltip content="The expected date when the outcome will be known and the market resolved.">
+                          <Info className="w-3 h-3 text-slate-500 hover:text-slate-300 cursor-help" />
+                        </Tooltip>
                       </label>
                       <input
                         type="datetime-local"
@@ -384,8 +409,11 @@ export default function UserCreateMarketModal({
                   <div className="space-y-8 animate-in slide-in-from-right-4 duration-500">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div>
-                        <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1">
+                        <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1 flex items-center gap-2">
                           Base Unit (₦) <span className="text-purple-500">*</span>
+                          <Tooltip content="The price of a single share/unit in the market.">
+                            <Info className="w-3 h-3 text-slate-500 hover:text-slate-300 cursor-help" />
+                          </Tooltip>
                         </label>
                         <input
                           type="number"
@@ -395,8 +423,11 @@ export default function UserCreateMarketModal({
                         />
                       </div>
                       <div>
-                        <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1">
+                        <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1 flex items-center gap-2">
                           Min Pool Requirement (₦)
+                          <Tooltip content="The minimum total liquidity required for the market to go live.">
+                            <Info className="w-3 h-3 text-slate-500 hover:text-slate-300 cursor-help" />
+                          </Tooltip>
                         </label>
                         <input
                           type="number"
@@ -434,8 +465,11 @@ export default function UserCreateMarketModal({
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1">
+                      <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1 flex items-center gap-2">
                         Creator Stake (₦) <span className="text-purple-500">*</span>
+                        <Tooltip content="Your initial investment in the market outcome you chose.">
+                          <Info className="w-3 h-3 text-slate-500 hover:text-slate-300 cursor-help" />
+                        </Tooltip>
                       </label>
                       <input
                         type="number"

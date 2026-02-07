@@ -97,6 +97,7 @@
 
 import { createClient } from '@supabase/supabase-js'
 import { NextRequest, NextResponse } from 'next/server'
+import crypto from 'crypto'
 
 // Use service role for webhook processing
 const supabaseAdmin = createClient(
@@ -112,7 +113,25 @@ const supabaseAdmin = createClient(
 
 export async function POST(request: NextRequest) {
   try {
-    const payload = await request.json()
+    const text = await request.text()
+    const payload = JSON.parse(text)
+
+    // IPN Verification
+    const ipnSecret = process.env.NOWPAYMENTS_IPN_KEY
+    const sig = request.headers.get('x-nowpayments-sig')
+
+    if (ipnSecret && sig) {
+      const hmac = crypto.createHmac('sha512', ipnSecret)
+      hmac.update(JSON.stringify(payload, Object.keys(payload).sort()))
+      const signature = hmac.digest('hex')
+
+      if (signature !== sig) {
+        console.error('Invalid IPN signature')
+        return NextResponse.json({ error: 'Invalid signature' }, { status: 401 })
+      }
+    } else {
+      console.warn('Skipping IPN verification: Missing secret or signature')
+    }
 
     console.log('=== WEBHOOK RECEIVED ===')
     console.log('Payload:', JSON.stringify(payload, null, 2))

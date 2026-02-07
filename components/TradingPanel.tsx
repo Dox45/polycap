@@ -138,7 +138,7 @@ export default function TradingPanel({ market, userBalance, userId }: TradingPan
         </label>
         <div className="flex items-center gap-4 bg-white/[0.03] p-2 rounded-2xl border border-white/5">
           <button
-            onClick={() => setUnits(Math.max(1, units - 1))}
+            //onClick={() => setUnits(Math.max(1, units - 1))}
             className="w-12 h-12 rounded-xl bg-white/5 border border-white/5 flex items-center justify-center text-xl font-bold hover:bg-white/10 transition-colors"
           >
             -
@@ -147,7 +147,7 @@ export default function TradingPanel({ market, userBalance, userId }: TradingPan
             {units}
           </div>
           <button
-            onClick={() => setUnits(units + 1)}
+            //onClick={() => setUnits(units + 1)}
             className="w-12 h-12 rounded-xl bg-white/5 border border-white/5 flex items-center justify-center text-xl font-bold hover:bg-white/10 transition-colors"
           >
             +

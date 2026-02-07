@@ -122,12 +122,20 @@ export async function POST(request: NextRequest) {
 
     if (ipnSecret && sig) {
       const hmac = crypto.createHmac('sha512', ipnSecret)
-      hmac.update(JSON.stringify(payload, Object.keys(payload).sort()))
+      const sortedPayload = JSON.stringify(payload, Object.keys(payload).sort())
+      hmac.update(sortedPayload)
       const signature = hmac.digest('hex')
+
+      console.log('--- IPN DEBUG ---')
+      console.log('IPN Secret (first 4 chars):', ipnSecret.substring(0, 4))
+      console.log('Received Signature:', sig)
+      console.log('Generated Signature:', signature)
+      console.log('Sorted Payload String:', sortedPayload)
+      console.log('-----------------')
 
       if (signature !== sig) {
         console.error('Invalid IPN signature')
-        return NextResponse.json({ error: 'Invalid signature' }, { status: 401 })
+        return NextResponse.json({ error: 'Invalid signature', debug: { received: sig, generated: signature } }, { status: 401 })
       }
     } else {
       console.warn('Skipping IPN verification: Missing secret or signature')

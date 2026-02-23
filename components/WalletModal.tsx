@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Wallet, X, Plus, ArrowLeft, ArrowUpRight, ArrowDownLeft, Shield, Clock } from 'lucide-react'
 import DepositModal from './DepositModal'
 import WithdrawModal from './WithdrawModal'
@@ -14,6 +14,15 @@ interface WalletModalProps {
 
 export default function WalletModal({ profile, isOpen, onClose }: WalletModalProps) {
     const [activeTab, setActiveTab] = useState<'overview' | 'deposit' | 'withdraw'>('overview')
+    useEffect(() => {
+        if (isOpen) {
+            document.body.style.overflow = "hidden";
+        } else {
+            document.body.style.overflow = "";
+        } return () => {
+            document.body.style.overflow = "";
+        }
+    }, [isOpen]);
 
     if (!isOpen) return null
 

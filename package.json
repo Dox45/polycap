@@ -13,6 +13,7 @@
     "@supabase/supabase-js": "^2.81.1",
     "axios": "^1.13.2",
     "date-fns": "^4.1.0",
+    "lightweight-charts": "^5.1.0",
     "lucide-react": "^0.553.0",
     "next": "16.0.10",
     "ngrok": "^5.0.0-beta.2",
@@ -29,6 +30,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.0.10",
+    "supabase": "^2.76.11",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

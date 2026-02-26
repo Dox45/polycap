@@ -16,7 +16,8 @@ export type Market = {
   title: string
   description: string | null
   school: string | null
-  category: 'School' | 'Politics' | 'Business' | 'Entertainment'
+  category: 'School' | 'Politics' | 'Business' | 'Entertainment' | 'Sports'
+
   base_unit: number             // Single bet unit (e.g. 1000)
   creator_stake: number          // Amount staked by creator (min 5000)
   min_pool: number              // Minimum total stake required
@@ -36,6 +37,30 @@ export type Market = {
   min_participants: number | null
 }
 
+export type AmmMarket = {
+  id: string
+  creator_id: string
+  title: string
+  description: string | null
+  category: string
+  resolution_source: string
+  yes_reserve: number
+  no_reserve: number
+  k_constant: number
+  yes_pool_total: number
+  no_pool_total: number
+  total_volume: number
+  minimum_pool: number
+  max_user_stake_pct: number
+  yes_price: number
+  no_price: number
+  status: 'pending' | 'active' | 'closed' | 'resolved' | 'cancelled'
+  closes_at: string
+  created_at: string
+  updated_at: string
+}
+
+
 
 export type Position = {
   id: string
@@ -54,7 +79,7 @@ export type Transaction = {
   id: string
   user_id: string
   market_id: string | null
-  type: 'deposit' | 'withdraw' | 'stake' | 'unstake' | 'payout' | 'refund'
+  type: 'deposit' | 'withdraw' | 'stake' | 'unstake' | 'payout' | 'refund' | 'buy' | 'sell'
   amount: number
   outcome: 'yes' | 'no' | null
   status: 'pending' | 'completed' | 'failed'
@@ -103,7 +128,8 @@ export type CreateMarketInput = {
   title: string
   description: string
   school: string
-  category: 'School' | 'Politics' | 'Business' | 'Entertainment'
+  category: 'School' | 'Politics' | 'Business' | 'Entertainment' | 'Sports'
+
   end_date: string
 }
 

@@ -12,32 +12,62 @@ export async function GET(
 
         const supabase = await createServerSupabaseClient()
 
-        // Fetch all trades for calculation of cumulative traders if needed
+        // Fetch candles
+        const { data: candles, error: candlesError } = await supabase
+            .from('amm_price_candles')
+            .select('*')
+            .eq('market_id', marketId)
+            .eq('interval', interval)
+            .order('candle_start', { ascending: true })
+
+        if (candlesError) throw candlesError;
+
+        // Fetch all trades for calculation of cumulative traders and positions
         const { data: allTrades } = await supabase
             .from('amm_trades')
-            .select('created_at, user_id')
+            .select('created_at, user_id, side, trade_type, shares')
             .eq('market_id', marketId)
             .order('created_at', { ascending: true })
 
+        let yesCumulativeShares = 0;
+        let noCumulativeShares = 0;
+        const yesTraders = new Set<string>();
+        const noTraders = new Set<string>();
+
+        // We'll mark processed trades with an internal flag
+        const trades = (allTrades || []).map(t => ({ ...t, _processed: false }));
+
         const formattedCandles = (candles || []).map(c => {
-            const candleTime = new Date(c.candle_start).getTime()
-            
-            // Filter unique users who traded BEFORE OR DURING this candle
-            const cumulativeTraders = new Set(
-                (allTrades || [])
-                    .filter(t => new Date(t.created_at).getTime() <= candleTime + (3600000)) // Approximate end of candle based on interval or just use candle_start + interval
-                    // Actually, more precisely we should use candle_end if available, but let's just filter by time <= candle_start + interval
-                    .map(t => t.user_id)
-            ).size
+            const candleEndTime = new Date(c.candle_end).getTime()
+
+            // Process trades up to this candle's end
+            trades.forEach(t => {
+                const tradeTime = new Date(t.created_at).getTime();
+                if (tradeTime <= candleEndTime && !t._processed) {
+                    if (t.side === 'yes') {
+                        if (t.trade_type === 'buy') yesCumulativeShares += Number(t.shares);
+                        if (t.trade_type === 'sell') yesCumulativeShares -= Number(t.shares);
+                        yesTraders.add(t.user_id);
+                    } else {
+                        if (t.trade_type === 'buy') noCumulativeShares += Number(t.shares);
+                        if (t.trade_type === 'sell') noCumulativeShares -= Number(t.shares);
+                        noTraders.add(t.user_id);
+                    }
+                    t._processed = true;
+                }
+            });
 
             return {
-                time: Math.floor(candleTime / 1000),
-                open: Number(c.open_price),
-                high: Number(c.high_price),
-                low: Number(c.low_price),
-                close: Number(c.close_price),
+                time: Math.floor(new Date(c.candle_start).getTime() / 1000),
+                open: Number(c.open_price) * 100,
+                high: Number(c.high_price) * 100,
+                low: Number(c.low_price) * 100,
+                close: Number(c.close_price) * 100,
                 volume: Number(c.volume),
-                traders: cumulativeTraders
+                yesTraders: yesTraders.size,
+                noTraders: noTraders.size,
+                yesShares: yesCumulativeShares,
+                noShares: noCumulativeShares
             }
         })
 

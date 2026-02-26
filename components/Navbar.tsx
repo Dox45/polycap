@@ -181,7 +181,7 @@ export default function Navbar({ profile: initialProfile }: NavbarProps) {
                         <span className="text-xs font-black text-white max-w-[80px] truncate leading-tight">
                           {(profile?.full_name || profile?.email?.split('@')[0] || 'Explorer').toUpperCase()}
                         </span>
-                        <span className="text-[9px] text-slate-500 font-bold uppercase tracking-tighter leading-tight">PREDICTOR</span>
+                        <span className="text-[9px] text-slate-500 font-bold uppercase tracking-tighter leading-tight">TRADER</span>
                       </div>
                     </button>
 

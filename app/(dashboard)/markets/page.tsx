@@ -27,18 +27,37 @@ export default async function MarketsPage(props: {
     profile = data
   }
 
-  // Fetch markets
+  // Fetch normal markets
   let query = supabase
     .from('markets')
     .select('*')
     .eq('status', 'active')
-    .order('created_at', { ascending: false })
 
   if (searchParams.category && searchParams.category !== 'All') {
     query = query.eq('category', searchParams.category)
   }
 
-  const { data: markets } = await query
+  const { data: normalMarkets } = await query
+
+  // Fetch AMM markets
+  let ammQuery = supabase
+    .from('tradeable_markets')
+    .select('*')
+  // Remove strict active filter to allow pending verification markets to show
+  // .eq('status', 'active')
+
+  if (searchParams.category && searchParams.category !== 'All') {
+    ammQuery = ammQuery.eq('category', searchParams.category)
+  }
+
+  const { data: ammMarkets } = await ammQuery
+
+  // Combine and sort
+  const allMarkets = [
+    ...(normalMarkets || []).map(m => ({ ...m, isAmm: false })),
+    ...(ammMarkets || []).map(m => ({ ...m, isAmm: true }))
+  ].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+
 
   return (
     <div className="min-h-screen bg-black">
@@ -51,21 +70,23 @@ export default async function MarketsPage(props: {
             Explore Markets
           </h1>
           <p className="text-slate-400 text-lg">
-            Stake on outcomes in school, politics, and business
+            Trade on outcomes in school, politics, business, and sports
           </p>
         </div>
 
         {/* Category Filter */}
         <CategoryFilter currentCategory={searchParams.category} />
 
+
         {/* Markets Grid */}
-        {markets && markets.length > 0 ? (
+        {allMarkets && allMarkets.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {markets.map((market) => (
-              <MarketCard key={market.id} market={market as Market} />
+            {allMarkets.map((market) => (
+              <MarketCard key={market.id} market={market as any} isAmm={market.isAmm} />
             ))}
           </div>
         ) : (
+
           <div className="text-center py-16">
             <div className="text-slate-500 text-lg mb-4">No markets found</div>
             <p className="text-slate-600 text-sm">
@@ -79,7 +100,8 @@ export default async function MarketsPage(props: {
 }
 
 function CategoryFilter({ currentCategory }: { currentCategory?: string }) {
-  const categories = ['All', 'School', 'Politics', 'Business', 'Entertainment']
+  const categories = ['All', 'School', 'Politics', 'Business', 'Entertainment', 'Sports']
+
   const activeCategory = currentCategory
 
   return (

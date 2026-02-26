@@ -72,7 +72,8 @@ export default function CreateMarketForm({ userId }: CreateMarketFormProps) {
     title: '',
     description: '',
     school: '',
-    category: 'School' as 'School' | 'Politics' | 'Business' | 'Entertainment',
+    category: 'School' as 'School' | 'Politics' | 'Business' | 'Entertainment' | 'Sports',
+
     end_date: '',
     price: 10, // default stake amount
     minParticipants: 2, // minimum participants per side
@@ -188,7 +189,7 @@ export default function CreateMarketForm({ userId }: CreateMarketFormProps) {
               onChange={(e) =>
                 setFormData({
                   ...formData,
-                  category: e.target.value as 'School' | 'Politics' | 'Business',
+                  category: e.target.value as 'School' | 'Politics' | 'Business' | 'Entertainment' | 'Sports',
                 })
               }
               className="w-full bg-slate-800 text-white px-4 py-3 rounded-xl border border-slate-700 focus:border-purple-500 focus:outline-none transition"
@@ -198,7 +199,9 @@ export default function CreateMarketForm({ userId }: CreateMarketFormProps) {
               <option value="Politics">Politics</option>
               <option value="Business">Business</option>
               <option value="Entertainment">Entertainment</option>
+              <option value="Sports">Sports</option>
             </select>
+
           </div>
 
           {/* Description */}
@@ -266,10 +269,10 @@ export default function CreateMarketForm({ userId }: CreateMarketFormProps) {
               Market will close and stop accepting new trades at this time
             </p>
           </div>
-          {/* Price / Stake */}
+          {/* Price / Trade Amount */}
           <div>
             <label className="block text-sm font-medium text-slate-300 mb-2 flex items-center gap-2">
-              Stake Amount (Price) <span className="text-red-400">*</span>
+              Trade Amount (Price) <span className="text-red-400">*</span>
               <Tooltip content="The amount each user must pay to enter the market.">
                 <Info className="w-4 h-4 text-slate-500 hover:text-slate-300 cursor-help" />
               </Tooltip>
@@ -283,14 +286,14 @@ export default function CreateMarketForm({ userId }: CreateMarketFormProps) {
               required
             />
             <p className="text-xs text-slate-500 mt-1">
-              All participants pay this fixed stake to enter
+              All participants pay this fixed amount to enter
             </p>
           </div>
 
-          {/* Minimum participants */}
+          {/* Minimum traders */}
           <div>
             <label className="block text-sm font-medium text-slate-300 mb-2 flex items-center gap-2">
-              Minimum Participants per Side <span className="text-red-400">*</span>
+              Minimum Traders per Side <span className="text-red-400">*</span>
               <Tooltip content="The minimum number of 'Yes' and 'No' traders required for the market to be valid.">
                 <Info className="w-4 h-4 text-slate-500 hover:text-slate-300 cursor-help" />
               </Tooltip>
@@ -310,10 +313,10 @@ export default function CreateMarketForm({ userId }: CreateMarketFormProps) {
             </p>
           </div>
 
-          {/* Maximum participants (optional) */}
+          {/* Maximum traders (optional) */}
           <div>
             <label className="block text-sm font-medium text-slate-300 mb-2 flex items-center gap-2">
-              Maximum Participants per Side (Optional)
+              Maximum Traders per Side (Optional)
               <Tooltip content="A maximum limit on the number of traders allowed per side. Leave empty for no limit.">
                 <Info className="w-4 h-4 text-slate-500 hover:text-slate-300 cursor-help" />
               </Tooltip>
@@ -331,6 +334,7 @@ export default function CreateMarketForm({ userId }: CreateMarketFormProps) {
               Optional cap to prevent extremely thin markets
             </p>
           </div>
+
 
           {/* Platform fee */}
           <div>

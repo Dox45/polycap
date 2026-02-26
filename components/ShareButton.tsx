@@ -7,9 +7,11 @@ interface ShareButtonProps {
     marketId: string
     title: string
     variant?: 'icon' | 'full'
+    marketType?: 'pari-mutuel' | 'amm'
 }
 
-export default function ShareButton({ marketId, title, variant = 'full' }: ShareButtonProps) {
+export default function ShareButton({ marketId, title, variant = 'full', marketType = 'pari-mutuel' }: ShareButtonProps) {
+
     const [copied, setCopied] = useState(false)
 
     const handleShare = (e: React.MouseEvent) => {
@@ -17,7 +19,9 @@ export default function ShareButton({ marketId, title, variant = 'full' }: Share
         e.stopPropagation()
 
         // Create sharing URL
-        const url = `${window.location.origin}/market/${marketId}`
+        const basePath = marketType === 'amm' ? 'amm-markets' : 'market'
+        const url = `${window.location.origin}/${basePath}/${marketId}`
+
 
         // Copy to clipboard
         navigator.clipboard.writeText(url)

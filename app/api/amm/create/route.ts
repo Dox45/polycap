@@ -34,6 +34,17 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: 'Initial stake must be at least 5% of minimum pool' }, { status: 400 })
         }
 
+        // Check user balance first
+        const { data: profile } = await supabase
+            .from('profiles')
+            .select('balance')
+            .eq('id', user.id)
+            .single()
+
+        if (!profile || (profile.balance || 0) < initial_stake_amount) {
+            return NextResponse.json({ error: 'Insufficient balance for initial stake' }, { status: 400 })
+        }
+
         // 2. Initial AMM State
         const initialReserve = 100000
         const k = initialReserve * initialReserve
@@ -59,11 +70,8 @@ export async function POST(req: Request) {
 
         if (marketError) throw marketError
 
-        // 4. Create initial wallet for user if it doesn't exist (Simplified)
-        // In a real app, this would be part of a signup flow or a separate action.
-        await supabase.from('amm_wallets').upsert({ user_id: user.id, naira_balance: 1000000 }, { onConflict: 'user_id' })
-
         // 5. Execute initial stake via RPC
+
         const { data: tradeResult, error: tradeError } = await supabase.rpc('execute_amm_trade', {
             p_market_id: market.id,
             p_user_id: user.id,

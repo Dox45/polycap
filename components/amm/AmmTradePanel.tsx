@@ -1,17 +1,20 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { TrendingUp, BarChart3, Info, AlertTriangle } from 'lucide-react'
-import { sonner } from 'sonner' // Assuming sonner is available based on package.json
+import { TrendingUp, BarChart3, Info, AlertTriangle, Wallet } from 'lucide-react'
+import { toast } from 'sonner'
 
 interface AmmTradePanelProps {
     marketId: string;
     yesPrice: number;
     noPrice: number;
+    userBalance?: number;
     onTradeSuccess?: () => void;
 }
 
-export default function AmmTradePanel({ marketId, yesPrice, noPrice, onTradeSuccess }: AmmTradePanelProps) {
+const NGN_USD_RATE = 1500
+
+export default function AmmTradePanel({ marketId, yesPrice, noPrice, userBalance = 0, onTradeSuccess }: AmmTradePanelProps) {
     const [side, setSide] = useState<'yes' | 'no'>('yes')
     const [direction, setDirection] = useState<'buy' | 'sell'>('buy')
     const [amount, setAmount] = useState<string>('')
@@ -25,9 +28,6 @@ export default function AmmTradePanel({ marketId, yesPrice, noPrice, onTradeSucc
             return
         }
 
-        // In a real app, we might call an API for a quote. 
-        // For now, we'll just show the user's input as an estimate.
-        // Real calculation happens on the server.
         const numAmount = Number(amount)
         const currentPrice = side === 'yes' ? yesPrice : noPrice
         const estimatedShares = direction === 'buy' ? numAmount / currentPrice : numAmount
@@ -57,104 +57,169 @@ export default function AmmTradePanel({ marketId, yesPrice, noPrice, onTradeSucc
             const data = await res.json()
             if (!res.ok) throw new Error(data.error || 'Trade failed')
 
-            // success!
             setAmount('')
             if (onTradeSuccess) onTradeSuccess()
-            alert(`Trade successful! Received ${data.shares.toFixed(2)} shares.`)
+            toast.success(`Order completed! Received ${data.shares.toFixed(2)} units.`)
         } catch (err: any) {
-            alert(err.message)
+            toast.error(err.message)
         } finally {
             setLoading(false)
         }
     }
 
     return (
-        <div className="bg-slate-900/50 backdrop-blur-xl border border-white/10 rounded-3xl p-6 flex flex-col gap-6">
-            <div className="flex bg-slate-800/50 p-1 rounded-2xl">
+        <div className="bg-[#0a0a0b]/60 backdrop-blur-2xl rounded-[2.5rem] p-5 sm:p-8 border border-white/5 shadow-2xl relative overflow-hidden">
+            <h2 className="text-2xl font-black text-white mb-8 tracking-tight">Executive Terminal</h2>
+
+            {/* Side Selection */}
+            <div className="grid grid-cols-2 gap-4 mb-8">
                 <button
                     onClick={() => setSide('yes')}
-                    className={`flex-1 py-3 rounded-xl font-bold uppercase tracking-wider transition-all ${side === 'yes' ? 'bg-green-500 text-white shadow-lg' : 'text-slate-400 hover:text-white'
+                    className={`group relative p-6 rounded-[2rem] border-2 transition-all duration-500 overflow-hidden ${side === 'yes'
+                        ? 'bg-purple-600/20 border-purple-500 shadow-[0_0_30px_rgba(168,85,247,0.2)]'
+                        : 'bg-white/[0.02] border-white/5 hover:border-white/10'
                         }`}
                 >
-                    YES ₦{yesPrice.toFixed(1)}
+                    <div className="relative z-10 text-center">
+                        <div className={`text-[10px] font-black uppercase tracking-[0.2em] mb-2 transition-colors duration-500 ${side === 'yes' ? 'text-purple-400' : 'text-slate-500'}`}>Target: Yes</div>
+                        <div className="text-2xl font-mono font-black text-white tracking-tighter">₦{yesPrice.toFixed(2)}</div>
+                    </div>
+                    {side === 'yes' && (
+                        <div className="absolute inset-x-0 bottom-0 h-1 bg-purple-500 shadow-[0_0_15px_rgba(168,85,247,0.8)]" />
+                    )}
                 </button>
+
                 <button
                     onClick={() => setSide('no')}
-                    className={`flex-1 py-3 rounded-xl font-bold uppercase tracking-wider transition-all ${side === 'no' ? 'bg-red-500 text-white shadow-lg' : 'text-slate-400 hover:text-white'
+                    className={`group relative p-6 rounded-[2rem] border-2 transition-all duration-500 overflow-hidden ${side === 'no'
+                        ? 'bg-red-600/20 border-red-500 shadow-[0_0_30px_rgba(239,68,68,0.2)]'
+                        : 'bg-white/[0.02] border-white/5 hover:border-white/10'
                         }`}
                 >
-                    NO ₦{noPrice.toFixed(1)}
+                    <div className="relative z-10 text-center">
+                        <div className={`text-[10px] font-black uppercase tracking-[0.2em] mb-2 transition-colors duration-500 ${side === 'no' ? 'text-red-400' : 'text-slate-500'}`}>Target: No</div>
+                        <div className="text-2xl font-mono font-black text-white tracking-tighter">₦{noPrice.toFixed(2)}</div>
+                    </div>
+                    {side === 'no' && (
+                        <div className="absolute inset-x-0 bottom-0 h-1 bg-red-500 shadow-[0_0_15px_rgba(239,68,68,0.8)]" />
+                    )}
                 </button>
             </div>
 
-            <div className="flex gap-2">
+            {/* Direction Selection */}
+            <div className="flex bg-white/[0.03] p-1.5 rounded-2xl border border-white/5 mb-8">
                 <button
                     onClick={() => setDirection('buy')}
-                    className={`flex-1 py-2 rounded-xl text-xs font-black uppercase tracking-widest border transition-all ${direction === 'buy' ? 'bg-white text-black border-white' : 'text-white/40 border-white/10 hover:border-white/20'
+                    className={`flex-1 py-3 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all duration-300 ${direction === 'buy' ? 'bg-white text-black shadow-lg shadow-white/10' : 'text-slate-500 hover:text-white'
                         }`}
                 >
-                    Buy
+                    Establish Buy
                 </button>
                 <button
                     onClick={() => setDirection('sell')}
-                    className={`flex-1 py-2 rounded-xl text-xs font-black uppercase tracking-widest border transition-all ${direction === 'sell' ? 'bg-white text-black border-white' : 'text-white/40 border-white/10 hover:border-white/20'
+                    className={`flex-1 py-3 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all duration-300 ${direction === 'sell' ? 'bg-white text-black shadow-lg shadow-white/10' : 'text-slate-500 hover:text-white'
                         }`}
                 >
-                    Sell
+                    Liquidate Sell
                 </button>
             </div>
 
-            <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-[0.2em] text-white/40 ml-1">
-                    {direction === 'buy' ? 'Amount (₦)' : 'Shares to Sell'}
-                </label>
-                <div className="relative">
+            {/* Amount Input */}
+            <div className="mb-8 space-y-4">
+                <div className="flex justify-between items-center px-1">
+                    <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">
+                        {direction === 'buy' ? 'Liquidity Allocation (₦)' : 'Share Volume to Liquidate'}
+                    </label>
+                    <div className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-slate-500">
+                        <Wallet className="w-3 h-3 text-purple-500/50" />
+                        <span>${userBalance.toLocaleString()}</span>
+                        <span className="text-slate-600 ml-1">(₦{(userBalance * NGN_USD_RATE).toLocaleString()})</span>
+                    </div>
+                </div>
+                <div className="relative group">
                     <input
                         type="number"
                         value={amount}
                         onChange={(e) => setAmount(e.target.value)}
                         placeholder="0.00"
-                        className="w-full bg-white/5 border border-white/10 rounded-2xl px-5 py-4 text-xl font-bold text-white focus:outline-none focus:ring-2 focus:ring-purple-500/50 transition-all"
+                        className={`w-full bg-white/[0.03] border rounded-2xl px-6 py-5 text-2xl font-mono font-black text-white focus:outline-none transition-all placeholder:text-white/10 ${direction === 'buy' && Number(amount) > userBalance * NGN_USD_RATE
+                            ? 'border-red-500/50 focus:border-red-500'
+                            : 'border-white/5 focus:border-purple-500/50'
+                            }`}
                     />
-                    <div className="absolute right-5 top-1/2 -translate-y-1/2 text-white/20 font-black">
-                        {direction === 'buy' ? '₦' : 'SHARES'}
+                    <div className="absolute right-6 top-1/2 -translate-y-1/2 text-slate-600 font-black text-xs uppercase tracking-widest pointer-events-none">
+                        {direction === 'buy' ? 'NGN' : 'Units'}
                     </div>
                 </div>
+                {direction === 'buy' && Number(amount) > userBalance * NGN_USD_RATE && (
+                    <div className="flex items-center gap-2 px-1 text-[9px] font-black text-red-500 uppercase tracking-widest animate-in fade-in slide-in-from-left-2 duration-300">
+                        <AlertTriangle className="w-3 h-3" />
+                        Insufficient Terminal Credits (NGN Required)
+                    </div>
+                )}
             </div>
 
+            {/* Live Estimate */}
             {estimate && (
-                <div className="bg-white/5 rounded-2xl p-4 space-y-3 animate-in fade-in slide-in-from-top-4 duration-300">
-                    <div className="flex justify-between items-center text-sm">
-                        <span className="text-white/40">You receive</span>
-                        <span className="font-bold text-white">{estimate.shares.toFixed(2)} shares</span>
-                    </div>
-                    <div className="flex justify-between items-center text-sm">
-                        <span className="text-white/40">Potential return</span>
-                        <span className="font-bold text-green-400">₦{(estimate.shares * 100).toFixed(0)}</span>
-                    </div>
-                    {estimate.priceImpact > 5 && (
-                        <div className="flex items-center gap-2 text-yellow-400 text-[10px] font-bold uppercase">
-                            <AlertTriangle className="w-3 h-3" />
-                            High Price Impact: {estimate.priceImpact.toFixed(1)}%
+                <div className="mb-8 p-6 rounded-2xl bg-white/[0.02] border border-white/5 space-y-4 animate-in fade-in slide-in-from-top-4 duration-500">
+                    <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest">
+                        <span className="text-slate-600">Projected Yield</span>
+                        <div className="text-right">
+                            <div className="text-white">{estimate.shares.toFixed(2)} Units</div>
+                            {direction === 'buy' && (
+                                <div className="text-blue-500/60 mt-0.5">≈ ${(Number(amount) / NGN_USD_RATE).toFixed(2)} USD</div>
+                            )}
                         </div>
-                    )}
+                    </div>
+                    <div className="h-px bg-white/5" />
+                    <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest transition-colors">
+                        <span className="text-slate-600">Protocol Side</span>
+                        <span className={side === 'yes' ? 'text-purple-400' : 'text-red-400'}>{side === 'yes' ? 'ALPHAVALUE: YES' : 'ALPHAVALUE: NO'}</span>
+                    </div>
                 </div>
             )}
 
+            {/* Execute Button */}
             <button
-                disabled={loading || !amount}
+                disabled={loading || !amount || (direction === 'buy' && Number(amount) > userBalance * NGN_USD_RATE)}
                 onClick={handleTrade}
-                className={`w-full py-5 rounded-2xl font-black uppercase tracking-[0.2em] transition-all shadow-xl hover:-translate-y-0.5 active:translate-y-0 ${direction === 'buy'
-                        ? 'bg-gradient-to-r from-purple-600 to-blue-600 text-white'
-                        : 'bg-white text-black'
-                    } disabled:opacity-50 disabled:translate-y-0`}
+                className="group relative w-full py-5 rounded-2xl font-black text-white uppercase tracking-[0.2em] transition-all duration-500 disabled:opacity-30 disabled:grayscale disabled:cursor-not-allowed overflow-hidden shadow-2xl"
             >
-                {loading ? 'Processing...' : `${direction} ${side} shares`}
+                <div className={`absolute inset-0 bg-gradient-to-r ${direction === 'buy' ? 'from-purple-600 via-indigo-600 to-purple-600' : 'from-white via-slate-200 to-white'} bg-[length:200%_auto] animate-gradient-slow group-hover:bg-[length:100%_auto]`} />
+                <span className={`relative z-10 flex items-center justify-center gap-2 ${direction === 'sell' ? 'text-black' : 'text-white'}`}>
+                    {loading ? (
+                        <div className={`w-5 h-5 border-2 rounded-full animate-spin ${direction === 'sell' ? 'border-black/30 border-t-black' : 'border-white/30 border-t-white'}`} />
+                    ) : (
+                        <>
+                            <TrendingUp className="w-5 h-5" />
+                            {direction === 'buy' ? 'Execute Buy Order' : 'Execute Sell Order'}
+                        </>
+                    )}
+                </span>
             </button>
 
-            <div className="flex items-center gap-2 text-[10px] text-white/30 font-medium">
-                <Info className="w-3 h-3" />
-                Liquidity is provided by the AMM pool.
+            {/* Protocol Info & Max Stake Explanation */}
+            <div className="mt-8 space-y-4">
+                <div className="p-5 rounded-2xl bg-white/[0.02] border border-white/5 flex items-start gap-4">
+                    <div className="p-2 rounded-lg bg-white/5 mt-0.5">
+                        <Info className="w-4 h-4 text-slate-500" />
+                    </div>
+                    <div className="text-[9px] font-black text-slate-600 uppercase tracking-widest leading-relaxed">
+                        AMM Protocol: Trades are executed against the liquidity pool. Price impact varies based on Magnitude.
+                    </div>
+                </div>
+
+                <div className="p-5 rounded-2xl bg-purple-500/5 border border-purple-500/10 flex items-start gap-4">
+                    <div className="p-2 rounded-lg bg-purple-500/10 mt-0.5">
+                        <AlertTriangle className="w-4 h-4 text-purple-400" />
+                    </div>
+                    <div className="space-y-2">
+                        <div className="text-[10px] font-black text-purple-400 uppercase tracking-widest">Stake Limit: 20% Caps</div>
+                        <div className="text-[9px] font-bold text-slate-500 uppercase tracking-widest leading-relaxed">
+                            Maximum stake per side is restricted to 20% of the pool. This prevents volatility shocks and ensures protocol stability for all participants.
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     )

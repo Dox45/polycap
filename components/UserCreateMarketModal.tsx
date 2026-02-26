@@ -28,7 +28,7 @@ export default function UserCreateMarketModal({
     title: '',
     description: '',
     school: '',
-    category: 'School' as 'School' | 'Politics' | 'Business' | 'Entertainment',
+    category: 'School' as 'School' | 'Politics' | 'Business' | 'Entertainment' | 'Sports',
     open_time: '',
     close_time: '',
     resolution_time: '',
@@ -57,9 +57,9 @@ export default function UserCreateMarketModal({
               </div>
             </div>
 
-            <h3 className="text-4xl font-black text-white mb-4 uppercase tracking-tighter">Archive Success</h3>
+            <h3 className="text-4xl font-black text-white mb-4 uppercase tracking-tighter">Order Success</h3>
             <p className="text-slate-500 mb-10 px-4 text-sm font-bold uppercase tracking-wider leading-relaxed">
-              Domain Link Established. Final archival review has been triggered for the following registry entry.
+              Domain Link Established. Final market review has been triggered for the following registry entry.
             </p>
 
             <div className="w-full bg-[#111114] border border-white/5 rounded-3xl p-8 text-left relative overflow-hidden group mb-10">
@@ -82,7 +82,7 @@ export default function UserCreateMarketModal({
               onClick={onClose}
               className="w-full py-5 bg-white text-black hover:bg-slate-100 font-black uppercase tracking-[0.2em] rounded-2xl transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98] shadow-[0_0_40px_-10px_rgba(255,255,255,0.2)] flex items-center justify-center gap-3"
             >
-              Archive Entry
+              Confirm Entry
               <ArrowRight className="w-5 h-5" />
             </button>
 
@@ -116,9 +116,9 @@ export default function UserCreateMarketModal({
       setStep('side')
     } else if (step === 'side') {
       if (formData.base_unit < 100) { setError('Min base unit ₦100'); return; }
-      if (formData.creator_stake < 2000) { setError('Min stake ₦2,000'); return; }
-      if (formData.creator_stake % formData.base_unit !== 0) { setError('Stake must be multiple of base unit'); return; }
-      if (formData.min_pool < formData.creator_stake) { setError('Min pool ≥ Stake'); return; }
+      if (formData.creator_stake < 2000) { setError('Min buy amount ₦2,000'); return; }
+      if (formData.creator_stake % formData.base_unit !== 0) { setError('Amount must be multiple of base unit'); return; }
+      if (formData.min_pool < formData.creator_stake) { setError('Min pool ≥ Buy Amount'); return; }
       setStep('payment')
     }
   }
@@ -293,6 +293,7 @@ export default function UserCreateMarketModal({
                           <option value="Politics">Politics</option>
                           <option value="Business">Business</option>
                           <option value="Entertainment">Entertainment</option>
+                          <option value="Sports">Sports</option>
                         </select>
                       </div>
                       <div>
@@ -466,7 +467,7 @@ export default function UserCreateMarketModal({
 
                     <div>
                       <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-2 px-1 flex items-center gap-2">
-                        Creator Stake (₦) <span className="text-purple-500">*</span>
+                        Initial Buy Amount (₦) <span className="text-purple-500">*</span>
                         <Tooltip content="Your initial investment in the market outcome you chose.">
                           <Info className="w-3 h-3 text-slate-500 hover:text-slate-300 cursor-help" />
                         </Tooltip>
@@ -511,7 +512,7 @@ export default function UserCreateMarketModal({
                     <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
                     <div className="space-y-6">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Archival Stake (converted)</span>
+                        <span className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Initial Order Value (converted)</span>
                         <span className="text-3xl font-mono font-black text-white tracking-tighter">
                           ${usdStakeRequired.toFixed(2)}
                         </span>
@@ -656,7 +657,7 @@ export default function UserCreateMarketModal({
                     onClick={handleNext}
                     className="flex-2 bg-white text-black font-black uppercase tracking-widest px-8 py-4 rounded-2xl transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98] shadow-[0_0_20px_rgba(255,255,255,0.1)] flex items-center justify-center gap-2"
                   >
-                    Confirm Stake
+                    Confirm Order
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>

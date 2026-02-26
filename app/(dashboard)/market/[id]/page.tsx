@@ -90,7 +90,7 @@ export default async function MarketDetailPage({ params }: Props) {
     .from('transactions')
     .select('created_at, outcome')
     .eq('market_id', id)
-    .eq('type', 'stake')
+    .in('type', ['stake', 'buy'])
     .eq('status', 'completed')
     .order('created_at', { ascending: true })
 
@@ -105,7 +105,7 @@ export default async function MarketDetailPage({ params }: Props) {
     .from('transactions')
     .select('user_id', { count: 'exact', head: true })
     .eq('market_id', id)
-    .eq('type', 'stake')
+    .in('type', ['stake', 'buy'])
     .eq('status', 'completed')
 
 
@@ -221,7 +221,7 @@ export default async function MarketDetailPage({ params }: Props) {
                 <div className="bg-white/[0.03] border border-white/5 rounded-3xl p-6 transition-colors hover:bg-white/[0.05]">
                   <div className="flex items-center gap-3 text-slate-500 text-[10px] font-black uppercase tracking-[0.2em] mb-3">
                     <TrendingUp className="w-4 h-4 text-green-500/50" />
-                    <span>Liquidity Vault</span>
+                    <span>Order Pool</span>
                   </div>
                   <div className="flex items-baseline gap-2 overflow-hidden">
                     <div className="text-2xl sm:text-3xl font-mono font-black text-white break-words">
@@ -347,7 +347,7 @@ export default async function MarketDetailPage({ params }: Props) {
                     Exclusive Terminal
                   </h3>
                   <p className="text-slate-400 text-sm leading-relaxed mb-8">
-                    Predict the future of Nigeria's schools and markets. Sign in to place your stakes.
+                    Predict the future of Nigeria's schools and markets. Sign in to place your orders.
                   </p>
                   <Link
                     href={`/login?next=/market/${id}`}

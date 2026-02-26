@@ -21,9 +21,21 @@ export async function GET(
             return NextResponse.json({ error: 'Market not found' }, { status: 404 })
         }
 
-        // 2. Fetch User Position and Calculate PnL if authenticated
+        // 2. Fetch User Data (Position, Balance, PnL) if authenticated
         let user_position = null
+        let user_balance = 0
         if (user) {
+            // Fetch Profile for balance
+            const { data: profile } = await supabase
+                .from('profiles')
+                .select('balance')
+                .eq('id', user.id)
+                .single()
+
+            if (profile) {
+                user_balance = Number(profile.balance || 0)
+            }
+
             const { data: positions } = await supabase
                 .from('amm_positions')
                 .select('*')
@@ -39,7 +51,7 @@ export async function GET(
                 const avgCostYes = Number(yesPos?.avg_cost_price || 0)
                 const avgCostNo = Number(noPos?.avg_cost_price || 0)
 
-                // Prices are 0-1, so ₦ price is price * 100
+                // Prices are internally 0-1, but we display 0-100 NGN
                 const currentYesPriceNaira = Number(market.yes_price) * 100
                 const currentNoPriceNaira = Number(market.no_price) * 100
 
@@ -63,7 +75,8 @@ export async function GET(
             ...market,
             yes_price: Number(market.yes_price) * 100,
             no_price: Number(market.no_price) * 100,
-            user_position
+            user_position,
+            user_balance
         })
     } catch (error: any) {
         console.error('Fetch market error:', error)

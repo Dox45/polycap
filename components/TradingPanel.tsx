@@ -35,11 +35,11 @@ export default function TradingPanel({ market, userBalance, userId }: TradingPan
       return
     }
 
-    const totalStakeNgn = units * market.base_unit
-    const totalStakeUsd = totalStakeNgn / NGN_USD_RATE
+    const totalOrderNgn = units * market.base_unit
+    const totalOrderUsd = totalOrderNgn / NGN_USD_RATE
 
-    if (totalStakeUsd > userBalance) {
-      toast.error(`Insufficient balance. Need $${totalStakeUsd.toFixed(2)} USD`)
+    if (totalOrderUsd > userBalance) {
+      toast.error(`Insufficient balance. Need $${totalOrderUsd.toFixed(2)} USD`)
       return
     }
 
@@ -58,10 +58,10 @@ export default function TradingPanel({ market, userBalance, userId }: TradingPan
 
       const data = await response.json()
 
-      if (!response.ok) throw new Error(data.error || 'Failed to place stake')
+      if (!response.ok) throw new Error(data.error || 'Failed to execute order')
 
       router.refresh()
-      toast.success(`Stake placed successfully for ${selectedOutcome.toUpperCase()}!`)
+      toast.success(`Order executed successfully for ${selectedOutcome.toUpperCase()}!`)
     } catch (err) {
       const message = err instanceof Error ? err.message : 'An error occurred'
       toast.error(message)

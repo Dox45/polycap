@@ -42,9 +42,10 @@ export async function POST(request: NextRequest) {
     if (!school || school.length > 10) {
       return NextResponse.json({ error: 'School ID exceeded maximum length' }, { status: 400 })
     }
-    if (!['School', 'Politics', 'Business', 'Entertainment'].includes(category)) {
+    if (!['School', 'Politics', 'Business', 'Entertainment', 'Sports'].includes(category)) {
       return NextResponse.json({ error: 'Invalid category' }, { status: 400 })
     }
+
     if (!['yes', 'no'].includes(creator_side)) {
       return NextResponse.json({ error: 'Creator must choose a side (yes/no)' }, { status: 400 })
     }
@@ -177,8 +178,9 @@ export async function POST(request: NextRequest) {
       {
         user_id: user.id,
         market_id: market.id,
-        type: 'stake',
+        type: 'buy',
         amount: usdStake, // Store the actual USD deducted
+
         outcome: creator_side,
         status: 'completed',
         // metadata: { ngn_amount: creator_stake, rate: NGN_USD_RATE } // Optional: for future tax/audit
@@ -187,9 +189,10 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: 'Protocol initialized and creator stake deposited',
+      message: 'Protocol initialized and initial buy deposited',
       market,
     })
+
   } catch (error) {
     console.error('Create market error:', error)
     return NextResponse.json(

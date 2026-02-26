@@ -48,8 +48,10 @@ export default async function ProfilePage() {
       case 'withdraw':
         return '↑'
       case 'stake':
+      case 'buy':
         return '📊'
       case 'payout':
+      case 'sell':
         return '💰'
       default:
         return '•'
@@ -60,9 +62,11 @@ export default async function ProfilePage() {
     switch (type) {
       case 'deposit':
       case 'payout':
+      case 'sell':
         return 'text-green-400'
       case 'withdraw':
       case 'stake':
+      case 'buy':
         return 'text-red-400'
       default:
         return 'text-slate-400'
@@ -246,7 +250,7 @@ export default async function ProfilePage() {
                           <div
                             className={`text-2xl font-mono font-black ${getTransactionColor(tx.type)} tracking-tighter`}
                           >
-                            {['deposit', 'payout'].includes(tx.type) ? '+' : '-'}
+                            {['deposit', 'payout', 'sell'].includes(tx.type) ? '+' : '-'}
                             ${tx.amount.toFixed(2)}
                           </div>
                           <div

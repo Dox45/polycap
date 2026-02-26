@@ -74,7 +74,7 @@ export async function POST(request: NextRequest) {
       .maybeSingle()
 
     if (oppositePosition) {
-      return NextResponse.json({ error: 'Side immutability: You cannot change sides once staked' }, { status: 400 })
+      return NextResponse.json({ error: 'Side immutability: You cannot change sides once an order is placed' }, { status: 400 })
     }
 
     // 4. Max stake enforcement (≤ 30% of total potential pool or fixed logic)
@@ -83,7 +83,7 @@ export async function POST(request: NextRequest) {
       .from('transactions')
       .select('amount')
       .eq('market_id', market_id)
-      .eq('type', 'stake')
+      .in('type', ['stake', 'buy'])
       .eq('status', 'completed')
 
     const totalPool = (poolStats?.reduce((sum, tx) => sum + tx.amount, 0) || 0)
@@ -165,7 +165,7 @@ export async function POST(request: NextRequest) {
     const { error: txError } = await supabase.from('transactions').insert({
       user_id: user.id,
       market_id,
-      type: 'stake',
+      type: 'buy',
       amount: usdAmount,
       outcome,
       status: 'completed',
@@ -177,12 +177,12 @@ export async function POST(request: NextRequest) {
       // but we log it for manual reconciliation.
     }
 
-    console.log('[stake] SUCCESS - Stake completed successfully')
+    console.log('[order] SUCCESS - Order completed successfully')
 
     return NextResponse.json({
       success: true,
-      message: `Stake of ₦${amount.toLocaleString()} ($${usdAmount.toFixed(2)}) confirmed.`,
-      new_total_stake: futureStake,
+      message: `Order of ₦${amount.toLocaleString()} ($${usdAmount.toFixed(2)}) confirmed.`,
+      new_total_position: futureStake,
     })
   } catch (error) {
     console.error('[stake] Unhandled error:', error)

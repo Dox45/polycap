@@ -44,11 +44,11 @@ export default async function LeaderboardPage() {
     .from('profiles')
     .select('id, full_name, email, avatar_url, total_trades')
 
-  // 2. Fetch all completed payout transactions
+  // 2. Fetch all completed sell transactions
   const { data: payoutTransactions } = await supabase
     .from('transactions')
     .select('user_id, amount')
-    .eq('type', 'payout')
+    .in('type', ['payout', 'sell'])
     .eq('status', 'completed')
 
   // 3. Aggregate data
@@ -106,7 +106,7 @@ export default async function LeaderboardPage() {
             <span>Wall of Fame</span>
           </div>
           <h1 className="text-5xl font-black tracking-tight mb-4 bg-gradient-to-b from-white to-slate-500 bg-clip-text text-transparent">
-            Top Predictors
+            Top Traders
           </h1>
           <p className="text-slate-400 text-lg max-w-md mx-auto leading-relaxed">
             Unleashing the best traders in the Nigerian market ecosystem.
@@ -172,7 +172,7 @@ export default async function LeaderboardPage() {
                   ${leaderboard[0].total_winnings.toLocaleString()}
                 </p>
                 <div className="mt-6 pt-6 border-t border-white/10 flex items-center justify-between text-xs text-slate-400 font-bold uppercase tracking-widest">
-                  <span className="flex items-center gap-1.5"><Target className="w-4 h-4 text-purple-400" /> {leaderboard[0].total_trades} Predicts</span>
+                  <span className="flex items-center gap-1.5"><Target className="w-4 h-4 text-purple-400" /> {leaderboard[0].total_trades} Trades</span>
                   <span className="px-3 py-1 rounded-full bg-yellow-400/10 text-yellow-400 border border-yellow-400/20">KING</span>
                 </div>
               </div>
@@ -215,7 +215,7 @@ export default async function LeaderboardPage() {
           <div className="flex items-center justify-between px-6 mb-4 text-slate-500 text-xs font-bold uppercase tracking-widest">
             <div className="flex items-center gap-6">
               <span className="w-8">Pos</span>
-              <span>Predictor</span>
+              <span>Trader</span>
             </div>
             <span>Winnings</span>
           </div>
@@ -265,7 +265,7 @@ export default async function LeaderboardPage() {
                   <div className="text-lg font-mono font-black text-white group-hover:text-green-400 transition-colors">
                     ${entry.total_winnings.toLocaleString()}
                   </div>
-                  <div className="text-[9px] text-slate-500 font-bold uppercase tracking-wider">Net Payout</div>
+                  <div className="text-[9px] text-slate-500 font-bold uppercase tracking-wider">Total Returns</div>
                 </div>
               </div>
             </div>
